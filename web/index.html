@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EREBUS | ENN-01 Lab</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#26251f;background:#f2efe6}
+*{box-sizing:border-box}body{margin:0;padding:28px 16px}.wrap{max-width:760px;margin:auto}
+header{border-bottom:2px solid #333;padding-bottom:18px;margin-bottom:26px}
+.kicker{font-size:12px;letter-spacing:2px;color:#766f60;font-weight:bold}
+h1{font-size:38px;margin:8px 0}p{line-height:1.55;color:#5e5a50}
+.panel{background:#fffdf7;border:1px solid #d7d0c1;border-radius:8px;padding:22px;margin:18px 0}
+label{display:block;font-weight:bold;margin-bottom:10px}
+textarea{width:100%;min-height:110px;padding:13px;border:1px solid #bdb5a5;border-radius:5px;font:16px Arial;resize:vertical;background:#fff}
+button{margin-top:12px;background:#34342f;color:white;border:0;border-radius:5px;padding:12px 18px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.result{display:none}.result h2{margin-top:0}
+.score{font-size:28px;font-weight:bold;margin:8px 0}.muted{font-size:13px;color:#777}
+ul{padding-left:20px;line-height:1.8}.examples button{margin:5px 5px 0 0;background:#e8e3d8;color:#302f2a}
+#error{color:#9b3027}.footer{font-size:12px;border-top:1px solid #d7d0c1;padding-top:14px}
+</style></head>
+<body><main class="wrap">
+<header><div class="kicker">MATHEMATICAL INTELLIGENCE PROJECT</div><h1>EREBUS</h1><div><b>ENN-01 / Classifier Lab</b></div><p>Test the first experimental neural network. It routes a question to Basic Mathematics or Algebra. It does not solve questions yet.</p></header>
+<section class="panel">
+<label for="question">Enter a maths question</label>
+<textarea id="question" placeholder="Example: Solve 3x + 4 = 19"></textarea>
+<button id="run">Classify question</button><p id="error" role="alert"></p>
+<div class="examples"><span class="muted">Try an example:</span><br>
+<button data-q="Calculate 8 + 5">Basic maths</button><button data-q="Solve x + 5 = 12">Algebra</button><button data-q="Find 20% of 80">Percentage</button></div>
+</section>
+<section class="panel result" id="result" aria-live="polite">
+<h2>Classification result</h2><div class="score" id="class"></div><div id="confidence"></div>
+<h3>Model scores</h3><ul id="scores"></ul><h3>Detected signals</h3><ul id="features"></ul><p class="muted" id="notice"></p>
+</section>
+<p class="footer">ENN-01 is an experimental learning prototype. Its score is not a verified accuracy measure. Results depend on the small handcrafted training set.</p>
+</main>
+<script>
+const q=document.querySelector("#question"),run=document.querySelector("#run"),err=document.querySelector("#error"),result=document.querySelector("#result");
+document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{q.value=b.dataset.q;q.focus()}));
+run.addEventListener("click",async()=>{
+ err.textContent=""; if(!q.value.trim()){err.textContent="Enter a maths question first.";return}
+ run.disabled=true;run.textContent="Classifying...";
+ try{
+  const res=await fetch("/api/classify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q.value})});
+  const data=await res.json();if(!res.ok)throw new Error(data.error||"Request failed");
+  document.querySelector("#class").textContent=data.classification;
+  document.querySelector("#confidence").textContent="Model score: "+data.confidence+"%";
+  const scores=document.querySelector("#scores");scores.innerHTML="";
+  Object.entries(data.scores).forEach(([k,v])=>{const li=document.createElement("li");li.textContent=k+": "+v+"%";scores.append(li)});
+  const features=document.querySelector("#features");features.innerHTML="";
+  Object.entries(data.features).forEach(([k,v])=>{const li=document.createElement("li");li.textContent=k.replaceAll("_"," ")+": "+(v?"yes":"no");features.append(li)});
+  document.querySelector("#notice").textContent=data.notice;result.style.display="block";
+ }catch(e){err.textContent=e.message+" — Start the Python server and open this page at http://127.0.0.1:8000."}
+ finally{run.disabled=false;run.textContent="Classify question"}
+});
+</script></body></html>
