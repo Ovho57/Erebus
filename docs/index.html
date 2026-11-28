@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2efe6">
+<title>EREBUS — ENN-01 Mobile Lab</title>
+<style>
+:root{color-scheme:light;--paper:#f2efe6;--card:#fffdf7;--ink:#282720;--muted:#716d62;--line:#dcd5c7;--accent:#34342f;--gold:#b17b35;--green:#356b4b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px 15px calc(32px + env(safe-area-inset-bottom))}
+main{width:min(100%,720px);margin:auto}header{padding:10px 2px 22px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:.18em;color:var(--muted)}h1{font-size:clamp(34px,10vw,48px);letter-spacing:.04em;line-height:1.05;margin:9px 0 7px}header p{margin:0;color:var(--muted);max-width:54ch}
+.tag{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;letter-spacing:.06em;margin-top:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px;margin-top:16px;box-shadow:0 3px 12px #3a30200a}
+label{display:block;font-weight:700;margin-bottom:9px}textarea{display:block;width:100%;min-height:112px;resize:vertical;border:1px solid #c9c1b2;border-radius:9px;background:#fff;color:var(--ink);padding:13px;font:inherit;font-size:16px;outline:none}textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #b17b3520}
+button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:12px 15px;font-weight:700;min-height:46px}
+#run{width:100%;background:var(--accent);color:white;margin-top:12px}#run:disabled{opacity:.6}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.examples button{background:#eee9df;color:#34322c;border:1px solid var(--line);font-size:13px;padding:8px 11px;min-height:38px}
+#error{color:#9b3027;margin:9px 0 0;font-size:14px}.result{display:none}.result h2{font-size:19px;margin:0 0 8px}.classification{font-size:25px;font-weight:800;line-height:1.2;margin:7px 0}.scoreline{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.metric{background:#f5f1e8;border-radius:9px;padding:12px;min-width:0}.metric strong{display:block;font-size:18px}.metric span{font-size:12px;color:var(--muted)}
+h3{font-size:14px;margin:18px 0 7px}.barrow{margin:9px 0}.barlabel{display:flex;justify-content:space-between;font-size:13px;gap:10px}.track{height:8px;background:#e8e2d7;border-radius:99px;overflow:hidden;margin-top:5px}.fill{height:100%;background:var(--gold);border-radius:99px;width:0}
+ul{padding-left:20px;margin:7px 0;line-height:1.75;font-size:14px}.notice{background:#f5f1e8;border-left:3px solid var(--gold);padding:10px 12px;border-radius:4px;color:#625d52;font-size:12px;margin-top:14px}
+footer{font-size:12px;color:var(--muted);padding:18px 3px 0}a{color:inherit}
+@media(min-width:560px){body{padding-top:38px}.panel{padding:22px}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">MATHEMATICAL INTELLIGENCE PROJECT</div><h1>EREBUS</h1><div><strong>ENN-01 · Mobile Classifier Lab</strong></div><p>Try the first question-routing network directly in your phone's browser. No Python server is needed for this demo.</p><span class="tag">BROWSER-BASED PROTOTYPE</span></header>
+<section class="panel">
+<label for="question">Enter a maths question</label>
+<textarea id="question" maxlength="500" placeholder="Example: Solve 3x + 4 = 19"></textarea>
+<button id="run">Classify question</button><p id="error" role="alert"></p>
+<div class="examples"><button data-q="Calculate 8 + 5">Basic maths</button><button data-q="Solve x + 5 = 12">Algebra</button><button data-q="Find 20% of 80">Percentage</button><button data-q="Expand 2(x + 4)">Expand brackets</button></div>
+</section>
+<section class="panel result" id="result" aria-live="polite">
+<h2>Classification result</h2><div class="classification" id="class"></div><div class="scoreline" id="confidence"></div>
+<div class="grid"><div class="metric"><strong id="basic">—</strong><span>Basic Mathematics score</span></div><div class="metric"><strong id="algebra">—</strong><span>Algebra score</span></div></div>
+<h3>Model score comparison</h3><div id="bars"></div>
+<h3>Detected input signals</h3><ul id="features"></ul>
+<div class="notice" id="notice">This prototype classifies a question. It does not solve it.</div>
+</section>
+<footer>ENN-01 is an educational experiment trained on a tiny handcrafted example set. Scores are model outputs, not proven probabilities or verified accuracy. The browser demo is a lightweight JavaScript implementation of the same 5–8–2 network design.</footer>
+</main>
+<script>
+const LABELS=["Basic Mathematics","Algebra"];
+const examples=[
+["Calculate 8 + 5",0],["Find 20% of 80",0],["Evaluate 6 * 7",0],["Add 3/4 and 1/2",0],
+["Divide 144 by 12",0],["Find the ratio of 4 to 9",0],["What is 15 squared",0],["Calculate 2.5 + 4.1",0],
+["Solve x + 5 = 12",1],["Simplify 3x + 2x",1],["Factorise x squared + 5x + 6",1],
+["Expand 2(x + 4)",1],["Find x in 3x = 18",1],["Solve 2x - 7 = 9",1],
+["Simplify 4a + 3a - 2",1],["Factorize x squared - 9",1]
+];
+function features(text){
+ const s=text.toLowerCase(),words=new Set(s.match(/[a-z]+/g)||[]);
+ const hasVariable=/\b[a-z]\b/.test(s)||/[0-9][a-z]|[a-z][0-9]/.test(s);
+ const equation=s.includes("=");
+ const algebraTerms=[ "solve","simplify","factorise","factorize","expand","equation","inequality","expression","variable"].some(w=>words.has(w));
+ const algebraStructure=/[a-z]\s*[+*/-]|[+*/-]\s*[a-z]/.test(s);
+ const basicTerms=["calculate","evaluate","add","subtract","multiply","divide","percentage","fraction","ratio"].some(w=>words.has(w));
+ const onlyArithmetic=/^[\d\s().,+*/%^-]+$/.test(s);
+ return [Number(hasVariable),Number(equation),Number(algebraTerms),Number(algebraStructure),Number(basicTerms||onlyArithmetic)];
+}
+function rng(seed){let a=seed>>>0;return()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296}}
+const random=rng(41),w1=Array.from({length:8},()=>Array.from({length:5},()=>random()*1.4-.7)),b1=Array(8).fill(0),w2=Array.from({length:2},()=>Array.from({length:8},()=>random()*1.4-.7)),b2=[0,0];
+const sigmoid=x=>1/(1+Math.exp(-Math.max(-30,Math.min(30,x))));
+function forward(x){const h=w1.map((row,j)=>sigmoid(row.reduce((sum,w,i)=>sum+w*x[i],0)+b1[j]));const out=w2.map((row,k)=>sigmoid(row.reduce((sum,w,j)=>sum+w*h[j],0)+b2[k]));return {h,out}}
+const shuffleRandom=rng(17);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(shuffleRandom()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}
+const training=examples.map(([q,y])=>({x:features(q),y}));
+for(let epoch=0;epoch<1800;epoch++){shuffle(training);for(const {x,y} of training){const {h,out}=forward(x),t=[Number(y===0),Number(y===1)];const d2=out.map((v,k)=>(v-t[k])*v*(1-v));const d1=h.map((v,j)=>d2.reduce((sum,d,k)=>sum+d*w2[k][j],0)*v*(1-v));for(let k=0;k<2;k++){for(let j=0;j<8;j++)w2[k][j]-=.12*d2[k]*h[j];b2[k]-=.12*d2[k]}for(let j=0;j<8;j++){for(let i=0;i<5;i++)w1[j][i]-=.12*d1[j]*x[i];b1[j]-=.12*d1[j]}}}
+const names=["Variable detected","Equals sign detected","Algebra keyword detected","Variable operation detected","Basic maths signal detected"];
+const question=document.querySelector("#question"),run=document.querySelector("#run"),error=document.querySelector("#error"),result=document.querySelector("#result");
+document.querySelectorAll("[data-q]").forEach(btn=>btn.addEventListener("click",()=>{question.value=btn.dataset.q;question.focus()}));
+function classify(){const q=question.value.trim();if(!q){error.textContent="Enter a maths question first.";result.style.display="none";return}if(q.length>500){error.textContent="Please keep the question under 500 characters.";return}error.textContent="";const f=features(q),{out}=forward(f),winner=out[0]>=out[1]?0:1;document.querySelector("#class").textContent=LABELS[winner];document.querySelector("#confidence").textContent="Higher model score: "+(out[winner]*100).toFixed(1)+"%";document.querySelector("#basic").textContent=(out[0]*100).toFixed(1)+"%";document.querySelector("#algebra").textContent=(out[1]*100).toFixed(1)+"%";document.querySelector("#bars").innerHTML="";out.forEach((v,i)=>{const row=document.createElement("div");row.className="barrow";const label=document.createElement("div");label.className="barlabel";const name=document.createElement("span"),val=document.createElement("strong");name.textContent=LABELS[i];val.textContent=(v*100).toFixed(1)+"%";label.append(name,val);const track=document.createElement("div");track.className="track";const fill=document.createElement("div");fill.className="fill";fill.style.width=(v*100)+"%";track.append(fill);row.append(label,track);document.querySelector("#bars").append(row)});const list=document.querySelector("#features");list.innerHTML="";f.forEach((v,i)=>{const li=document.createElement("li");li.textContent=names[i]+": "+(v?"yes":"no");list.append(li)});result.style.display="block";document.querySelector("#notice").textContent="ENN-01 routes the prompt to a topic. It has not calculated an answer. Scores are raw model outputs, not calibrated probabilities.";result.scrollIntoView({behavior:"smooth",block:"nearest"})}
+run.addEventListener("click",classify);question.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();classify()}});
+</script></body></html>
