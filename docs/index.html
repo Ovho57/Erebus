@@ -89,7 +89,7 @@ function solveArithmetic(raw){
 function solveSymbolic(raw){
  if(typeof nerdamer!=="function") throw Error("The symbolic maths library did not load. Check your internet connection, then refresh.");
  let s=raw.trim().replace(/^(please\\s+)?(solve|simplify|expand|factorise|factorize|differentiate|derive|integrate|calculate|compute|evaluate|work out)\\s+/i,"").replace(/[?]$/,"").trim();
- s=s.replace(/×/g,"*").replace(/÷/g,"/").replace(/\\^/g,"^").replace(/(\\d)([a-zA-Z])/g,"$1*$2").replace(/([a-zA-Z])\\(/g,"$1*(").replace(/(\\d)\\(/g,"$1*(").replace(/\\)\\(/g,")*(");
+ s=s.replace(/×/g,"*").replace(/÷/g,"/").replace(/\\^/g,"^").replace(/(\\d)([a-zA-Z])/g,"$1*$2").replace(/(\\d)\\(/g,"$1*(").replace(/\\)\\(/g,")*(");
  if(/^(differentiate|derive)\\s+/i.test(raw)){
   const m=s.match(/^(.*?)(?:\\s+with respect to\\s+([a-z]))?$/i),expr=m[1],v=m[2]||"x";
   const answer=nerdamer.diff(expr,v).text();
