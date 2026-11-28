@@ -19,7 +19,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:12px 15px;
 #error{color:#9b3027;margin:9px 0 0;font-size:14px}.result{display:none}.result h2{font-size:19px;margin:0 0 8px}.classification{font-size:25px;font-weight:800;line-height:1.2;margin:7px 0}.scoreline{color:var(--muted);font-size:13px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.metric{background:#f5f1e8;border-radius:9px;padding:12px;min-width:0}.metric strong{display:block;font-size:18px}.metric span{font-size:12px;color:var(--muted)}
 h3{font-size:14px;margin:18px 0 7px}.barrow{margin:9px 0}.barlabel{display:flex;justify-content:space-between;font-size:13px;gap:10px}.track{height:8px;background:#e8e2d7;border-radius:99px;overflow:hidden;margin-top:5px}.fill{height:100%;background:var(--gold);border-radius:99px;width:0}
-ul{padding-left:20px;margin:7px 0;line-height:1.75;font-size:14px}.notice{background:#f5f1e8;border-left:3px solid var(--gold);padding:10px 12px;border-radius:4px;color:#625d52;font-size:12px;margin-top:14px}
+ul{padding-left:20px;margin:7px 0;line-height:1.75;font-size:14px}.notice{background:#f5f1e8;border-left:3px solid var(--gold);padding:10px 12px;border-radius:4px;color:#625d52;font-size:12px;margin-top:14px}.answerbox{background:#edf3ec;border:1px solid #cbdacb;border-radius:10px;padding:14px;margin:12px 0}.answerbox strong{font-size:25px;display:block;color:#28583a}.answerbox ol{padding-left:20px;margin:8px 0 0}
 footer{font-size:12px;color:var(--muted);padding:18px 3px 0}a{color:inherit}
 @media(min-width:560px){body{padding-top:38px}.panel{padding:22px}.grid{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -29,11 +29,11 @@ footer{font-size:12px;color:var(--muted);padding:18px 3px 0}a{color:inherit}
 <section class="panel">
 <label for="question">Enter a maths question</label>
 <textarea id="question" maxlength="500" placeholder="Example: Solve 3x + 4 = 19"></textarea>
-<button id="run">Classify question</button><p id="error" role="alert"></p>
+<button id="run">Solve / classify</button><p id="error" role="alert"></p>
 <div class="examples"><button data-q="Calculate 8 + 5">Basic maths</button><button data-q="Solve x + 5 = 12">Algebra</button><button data-q="Find 20% of 80">Percentage</button><button data-q="Expand 2(x + 4)">Expand brackets</button></div>
 </section>
 <section class="panel result" id="result" aria-live="polite">
-<h2>Classification result</h2><div class="classification" id="class"></div><div class="scoreline" id="confidence"></div>
+<h2>EREBUS result</h2><div class="answerbox" id="answerbox" hidden><span>Calculated answer</span><strong id="answer"></strong><div id="work"></div></div><div class="classification" id="class"></div><div class="scoreline" id="confidence"></div>
 <div class="grid"><div class="metric"><strong id="basic">—</strong><span>Basic Mathematics score</span></div><div class="metric"><strong id="algebra">—</strong><span>Algebra score</span></div></div>
 <h3>Model score comparison</h3><div id="bars"></div>
 <h3>Detected input signals</h3><ul id="features"></ul>
@@ -68,9 +68,26 @@ const shuffleRandom=rng(17);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(shuffleRandom()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}
 const training=examples.map(([q,y])=>({x:features(q),y}));
 for(let epoch=0;epoch<1800;epoch++){shuffle(training);for(const {x,y} of training){const {h,out}=forward(x),t=[Number(y===0),Number(y===1)];const d2=out.map((v,k)=>(v-t[k])*v*(1-v));const d1=h.map((v,j)=>d2.reduce((sum,d,k)=>sum+d*w2[k][j],0)*v*(1-v));for(let k=0;k<2;k++){for(let j=0;j<8;j++)w2[k][j]-=.12*d2[k]*h[j];b2[k]-=.12*d2[k]}for(let j=0;j<8;j++){for(let i=0;i<5;i++)w1[j][i]-=.12*d1[j]*x[i];b1[j]-=.12*d1[j]}}}
+function solveArithmetic(raw){
+ let s=raw.trim().replace(/^(what is|calculate|compute|evaluate|work out)\\s+/i,"").replace(/[?=]+\\s*$/,"").trim();
+ if(!s || !/^[0-9.()+\\-*/^%\\s]+$/.test(s)) return null;
+ const tokens=s.match(/\\d+(?:\\.\\d+)?|[()+\\-*/^%]/g)||[];
+ if(tokens.join("").replace(/\\s/g,"")!==s.replace(/\\s/g,"")) return null;
+ let p=0,steps=[];
+ function primary(){if(tokens[p]==="("){p++;const n=expression();if(tokens[p++]!==")")throw Error("Missing closing bracket");return n}const t=tokens[p++];if(!t||!/^\\d+(?:\\.\\d+)?$/.test(t))throw Error("Expected a number");return {type:"num",value:Number(t),label:t}}
+ function unary(){if(tokens[p]==="+"){p++;return unary()}if(tokens[p]==="-"){p++;return {type:"neg",child:unary()}}return primary()}
+ function power(){let a=unary();if(tokens[p]==="^"){p++;a={type:"op",op:"^",left:a,right:power()}}return a}
+ function term(){let a=power();while(["*","/","%"].includes(tokens[p])){const op=tokens[p++];a={type:"op",op,left:a,right:power()}}return a}
+ function expression(){let a=term();while(["+","-"].includes(tokens[p])){const op=tokens[p++];a={type:"op",op,left:a,right:term()}}return a}
+ try{
+  const tree=expression();if(p!==tokens.length)return null;
+  function calc(n){if(n.type==="num")return n.value;if(n.type==="neg")return -calc(n.child);const a=calc(n.left),b=calc(n.right);let v;if(n.op==="+")v=a+b;else if(n.op==="-")v=a-b;else if(n.op==="*")v=a*b;else if(n.op==="/"){if(b===0)throw Error("Cannot divide by zero");v=a/b}else if(n.op==="%")v=a%b;else v=Math.pow(a,b);steps.push(a+" "+n.op+" "+b+" = "+v);return v}
+  const value=calc(tree);if(!Number.isFinite(value))return null;return {value,steps};
+ }catch(e){return null}
+}
 const names=["Variable detected","Equals sign detected","Algebra keyword detected","Variable operation detected","Basic maths signal detected"];
 const question=document.querySelector("#question"),run=document.querySelector("#run"),error=document.querySelector("#error"),result=document.querySelector("#result");
 document.querySelectorAll("[data-q]").forEach(btn=>btn.addEventListener("click",()=>{question.value=btn.dataset.q;question.focus()}));
-function classify(){const q=question.value.trim();if(!q){error.textContent="Enter a maths question first.";result.style.display="none";return}if(q.length>500){error.textContent="Please keep the question under 500 characters.";return}error.textContent="";const f=features(q),{out}=forward(f),winner=out[0]>=out[1]?0:1;document.querySelector("#class").textContent=LABELS[winner];document.querySelector("#confidence").textContent="Higher model score: "+(out[winner]*100).toFixed(1)+"%";document.querySelector("#basic").textContent=(out[0]*100).toFixed(1)+"%";document.querySelector("#algebra").textContent=(out[1]*100).toFixed(1)+"%";document.querySelector("#bars").innerHTML="";out.forEach((v,i)=>{const row=document.createElement("div");row.className="barrow";const label=document.createElement("div");label.className="barlabel";const name=document.createElement("span"),val=document.createElement("strong");name.textContent=LABELS[i];val.textContent=(v*100).toFixed(1)+"%";label.append(name,val);const track=document.createElement("div");track.className="track";const fill=document.createElement("div");fill.className="fill";fill.style.width=(v*100)+"%";track.append(fill);row.append(label,track);document.querySelector("#bars").append(row)});const list=document.querySelector("#features");list.innerHTML="";f.forEach((v,i)=>{const li=document.createElement("li");li.textContent=names[i]+": "+(v?"yes":"no");list.append(li)});result.style.display="block";document.querySelector("#notice").textContent="ENN-01 routes the prompt to a topic. It has not calculated an answer. Scores are raw model outputs, not calibrated probabilities.";result.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function classify(){const q=question.value.trim();if(!q){error.textContent="Enter a maths question first.";result.style.display="none";return}if(q.length>500){error.textContent="Please keep the question under 500 characters.";return}error.textContent="";const arithmetic=solveArithmetic(q);const answerbox=document.querySelector("#answerbox");answerbox.hidden=!arithmetic;if(arithmetic){document.querySelector("#answer").textContent=Number(arithmetic.value.toPrecision(12)).toString();const work=document.querySelector("#work");work.innerHTML="";if(arithmetic.steps.length){const ol=document.createElement("ol");arithmetic.steps.forEach(step=>{const li=document.createElement("li");li.textContent=step;ol.append(li)});work.append(ol)}else work.textContent="The expression is already a single number.";}const f=features(q),{out}=forward(f),winner=out[0]>=out[1]?0:1;document.querySelector("#class").textContent=LABELS[winner];document.querySelector("#confidence").textContent="Higher model score: "+(out[winner]*100).toFixed(1)+"%";document.querySelector("#basic").textContent=(out[0]*100).toFixed(1)+"%";document.querySelector("#algebra").textContent=(out[1]*100).toFixed(1)+"%";document.querySelector("#bars").innerHTML="";out.forEach((v,i)=>{const row=document.createElement("div");row.className="barrow";const label=document.createElement("div");label.className="barlabel";const name=document.createElement("span"),val=document.createElement("strong");name.textContent=LABELS[i];val.textContent=(v*100).toFixed(1)+"%";label.append(name,val);const track=document.createElement("div");track.className="track";const fill=document.createElement("div");fill.className="fill";fill.style.width=(v*100)+"%";track.append(fill);row.append(label,track);document.querySelector("#bars").append(row)});const list=document.querySelector("#features");list.innerHTML="";f.forEach((v,i)=>{const li=document.createElement("li");li.textContent=names[i]+": "+(v?"yes":"no");list.append(li)});result.style.display="block";document.querySelector("#notice").textContent=arithmetic?"EREBUS calculated this arithmetic expression using its built-in parser. The neural network classification is shown below.":"ENN-01 routes the prompt to a topic. Algebra solving is not connected yet. Scores are raw model outputs, not calibrated probabilities.";result.scrollIntoView({behavior:"smooth",block:"nearest"})}
 run.addEventListener("click",classify);question.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();classify()}});
 </script></body></html>
