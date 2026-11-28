@@ -69,12 +69,12 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(shuffleRand
 const training=examples.map(([q,y])=>({x:features(q),y}));
 for(let epoch=0;epoch<1800;epoch++){shuffle(training);for(const {x,y} of training){const {h,out}=forward(x),t=[Number(y===0),Number(y===1)];const d2=out.map((v,k)=>(v-t[k])*v*(1-v));const d1=h.map((v,j)=>d2.reduce((sum,d,k)=>sum+d*w2[k][j],0)*v*(1-v));for(let k=0;k<2;k++){for(let j=0;j<8;j++)w2[k][j]-=.12*d2[k]*h[j];b2[k]-=.12*d2[k]}for(let j=0;j<8;j++){for(let i=0;i<5;i++)w1[j][i]-=.12*d1[j]*x[i];b1[j]-=.12*d1[j]}}}
 function solveArithmetic(raw){
- let s=raw.trim().replace(/^(what is|calculate|compute|evaluate|work out)\\s+/i,"").replace(/[?=]+\\s*$/,"").trim();
- if(!s || !/^[0-9.()+\\-*/^%\\s]+$/.test(s)) return null;
- const tokens=s.match(/\\d+(?:\\.\\d+)?|[()+\\-*/^%]/g)||[];
- if(tokens.join("").replace(/\\s/g,"")!==s.replace(/\\s/g,"")) return null;
+ let s=raw.trim().replace(/^(what is|calculate|compute|evaluate|work out)\s+/i,"").replace(/[?=]+\s*$/,"").trim();
+ if(!s || !/^[0-9.()+\-*/^%\s]+$/.test(s)) return null;
+ const tokens=s.match(/\d+(?:\.\d+)?|[()+\-*/^%]/g)||[];
+ if(tokens.join("").replace(/\s/g,"")!==s.replace(/\s/g,"")) return null;
  let p=0,steps=[];
- function primary(){if(tokens[p]==="("){p++;const n=expression();if(tokens[p++]!==")")throw Error("Missing closing bracket");return n}const t=tokens[p++];if(!t||!/^\\d+(?:\\.\\d+)?$/.test(t))throw Error("Expected a number");return {type:"num",value:Number(t),label:t}}
+ function primary(){if(tokens[p]==="("){p++;const n=expression();if(tokens[p++]!==")")throw Error("Missing closing bracket");return n}const t=tokens[p++];if(!t||!/^\d+(?:\.\d+)?$/.test(t))throw Error("Expected a number");return {type:"num",value:Number(t),label:t}}
  function unary(){if(tokens[p]==="+"){p++;return unary()}if(tokens[p]==="-"){p++;return {type:"neg",child:unary()}}return primary()}
  function power(){let a=unary();if(tokens[p]==="^"){p++;a={type:"op",op:"^",left:a,right:power()}}return a}
  function term(){let a=power();while(["*","/","%"].includes(tokens[p])){const op=tokens[p++];a={type:"op",op,left:a,right:power()}}return a}
