@@ -41,6 +41,7 @@ footer{font-size:12px;color:var(--muted);padding:18px 3px 0}a{color:inherit}
 </section>
 <footer>ENN-01 is an educational experiment trained on a tiny handcrafted example set. Scores are model outputs, not proven probabilities or verified accuracy. The browser demo is a lightweight JavaScript implementation of the same 5–8–2 network design.</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@2.1.0/dist/bundle.js"></script>
 <script>
 const LABELS=["Basic Mathematics","Algebra"];
 const examples=[
@@ -85,9 +86,63 @@ function solveArithmetic(raw){
   const value=calc(tree);if(!Number.isFinite(value))return null;return {value,steps};
  }catch(e){return null}
 }
+function solveSymbolic(raw){
+ if(typeof nerdamer!=="function") throw Error("The symbolic maths library did not load. Check your internet connection, then refresh.");
+ let s=raw.trim().replace(/^(please\\s+)?(solve|simplify|expand|factorise|factorize|differentiate|derive|integrate|calculate|compute|evaluate|work out)\\s+/i,"").replace(/[?]$/,"").trim();
+ s=s.replace(/×/g,"*").replace(/÷/g,"/").replace(/\\^/g,"^").replace(/(\\d)([a-zA-Z])/g,"$1*$2").replace(/([a-zA-Z])\\(/g,"$1*(").replace(/(\\d)\\(/g,"$1*(").replace(/\\)\\(/g,")*(");
+ if(/^(differentiate|derive)\\s+/i.test(raw)){
+  const m=s.match(/^(.*?)(?:\\s+with respect to\\s+([a-z]))?$/i),expr=m[1],v=m[2]||"x";
+  const answer=nerdamer.diff(expr,v).text();
+  return {topic:"Differentiation",answer,steps:[`Differentiate ${expr} with respect to ${v}.`,`Result: ${answer}.`]};
+ }
+ if(/^integrate\\s+/i.test(raw)){
+  const m=s.match(/^(.*?)(?:\\s+with respect to\\s+([a-z]))?$/i),expr=m[1],v=m[2]||"x";
+  const answer=nerdamer.integrate(expr,v).text()+" + C";
+  return {topic:"Integration",answer,steps:[`Integrate ${expr} with respect to ${v}.`,"Add the constant of integration C."]};
+ }
+ if(/^expand\\s+/i.test(raw)){const answer=nerdamer(s).expand().text();return {topic:"Expansion",answer,steps:[`Expand the brackets in ${s}.`,`Result: ${answer}.`]};}
+ if(/^(factorise|factorize)\\s+/i.test(raw)){const answer=nerdamer.factor(s).text();return {topic:"Factorisation",answer,steps:[`Factorise ${s}.`,`Result: ${answer}.`]};}
+ if(/^simplify\\s+/i.test(raw)){const answer=nerdamer(s).text();return {topic:"Simplification",answer,steps:[`Simplify ${s}.`,`Result: ${answer}.`]};}
+ if(s.includes("=")){
+  const parts=s.split("=");if(parts.length!==2)throw Error("Enter one equation at a time.");
+  const vars=[...new Set((parts[0]+" "+parts[1]).match(/[a-zA-Z]/g)||[])].filter(v=>!["e","i"].includes(v));
+  if(vars.length!==1)throw Error("This equation solver currently needs exactly one unknown, such as x.");
+  const v=vars[0],set=nerdamer.solve("("+parts[0]+")-("+parts[1]+")",v).text();
+  const answer=set==="{}"?"No solution":v+" = "+set;
+  return {topic:"Equation solving",answer,steps:[`Start with ${parts[0]} = ${parts[1]}.`,`Move all terms to one side: ${parts[0]} - (${parts[1]}) = 0.`,`Solve for ${v}: ${answer}.`]};
+ }
+ const answer=nerdamer(s).text();
+ return {topic:/[a-zA-Z]/.test(s)?"Algebraic expression":"Mathematics",answer,steps:[`Interpret the expression ${s}.`,`Simplified result: ${answer}.`]};
+}
 const names=["Variable detected","Equals sign detected","Algebra keyword detected","Variable operation detected","Basic maths signal detected"];
 const question=document.querySelector("#question"),run=document.querySelector("#run"),error=document.querySelector("#error"),result=document.querySelector("#result");
 document.querySelectorAll("[data-q]").forEach(btn=>btn.addEventListener("click",()=>{question.value=btn.dataset.q;question.focus()}));
-function classify(){const q=question.value.trim();if(!q){error.textContent="Enter a maths question first.";result.style.display="none";return}if(q.length>500){error.textContent="Please keep the question under 500 characters.";return}error.textContent="";const arithmetic=solveArithmetic(q);const answerbox=document.querySelector("#answerbox");answerbox.hidden=!arithmetic;if(arithmetic){document.querySelector("#answer").textContent=Number(arithmetic.value.toPrecision(12)).toString();const work=document.querySelector("#work");work.innerHTML="";if(arithmetic.steps.length){const ol=document.createElement("ol");arithmetic.steps.forEach(step=>{const li=document.createElement("li");li.textContent=step;ol.append(li)});work.append(ol)}else work.textContent="The expression is already a single number.";}const f=features(q),{out}=forward(f),winner=out[0]>=out[1]?0:1;document.querySelector("#class").textContent=LABELS[winner];document.querySelector("#confidence").textContent="Higher model score: "+(out[winner]*100).toFixed(1)+"%";document.querySelector("#basic").textContent=(out[0]*100).toFixed(1)+"%";document.querySelector("#algebra").textContent=(out[1]*100).toFixed(1)+"%";document.querySelector("#bars").innerHTML="";out.forEach((v,i)=>{const row=document.createElement("div");row.className="barrow";const label=document.createElement("div");label.className="barlabel";const name=document.createElement("span"),val=document.createElement("strong");name.textContent=LABELS[i];val.textContent=(v*100).toFixed(1)+"%";label.append(name,val);const track=document.createElement("div");track.className="track";const fill=document.createElement("div");fill.className="fill";fill.style.width=(v*100)+"%";track.append(fill);row.append(label,track);document.querySelector("#bars").append(row)});const list=document.querySelector("#features");list.innerHTML="";f.forEach((v,i)=>{const li=document.createElement("li");li.textContent=names[i]+": "+(v?"yes":"no");list.append(li)});result.style.display="block";document.querySelector("#notice").textContent=arithmetic?"EREBUS calculated this arithmetic expression using its built-in parser. The neural network classification is shown below.":"ENN-01 routes the prompt to a topic. Algebra solving is not connected yet. Scores are raw model outputs, not calibrated probabilities.";result.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function classify(){
+ const q=question.value.trim();
+ if(!q){error.textContent="Enter a maths question first.";result.style.display="none";return}
+ if(q.length>500){error.textContent="Please keep the question under 500 characters.";return}
+ error.textContent="";
+ try{
+  const arithmetic=solveArithmetic(q);
+  const solved=arithmetic
+   ? {topic:"Arithmetic",answer:Number(arithmetic.value.toPrecision(12)).toString(),steps:arithmetic.steps.length?arithmetic.steps:["The expression is already a single number."]}
+   : solveSymbolic(q);
+  const answerbox=document.querySelector("#answerbox");answerbox.hidden=false;
+  document.querySelector("#answer").textContent=solved.answer;
+  const work=document.querySelector("#work");work.innerHTML="";
+  const ol=document.createElement("ol");solved.steps.forEach(step=>{const li=document.createElement("li");li.textContent=step;ol.append(li)});work.append(ol);
+  const f=features(q),{out}=forward(f),winner=out[0]>=out[1]?0:1;
+  document.querySelector("#class").textContent=solved.topic+" · "+LABELS[winner]+" route";
+  document.querySelector("#confidence").textContent="ENN-01 topic score: "+(out[winner]*100).toFixed(1)+"%";
+  document.querySelector("#basic").textContent=(out[0]*100).toFixed(1)+"%";
+  document.querySelector("#algebra").textContent=(out[1]*100).toFixed(1)+"%";
+  document.querySelector("#bars").innerHTML="";
+  out.forEach((v,i)=>{const row=document.createElement("div");row.className="barrow";const label=document.createElement("div");label.className="barlabel";const name=document.createElement("span"),val=document.createElement("strong");name.textContent=LABELS[i];val.textContent=(v*100).toFixed(1)+"%";label.append(name,val);const track=document.createElement("div");track.className="track";const fill=document.createElement("div");fill.className="fill";fill.style.width=(v*100)+"%";track.append(fill);row.append(label,track);document.querySelector("#bars").append(row)});
+  const list=document.querySelector("#features");list.innerHTML="";f.forEach((v,i)=>{const li=document.createElement("li");li.textContent=names[i]+": "+(v?"yes":"no");list.append(li)});
+  result.style.display="block";
+  document.querySelector("#notice").textContent="Solver: "+solved.topic+". Symbolic calculations use Nerdamer. It supports many algebra and calculus operations, but not every possible maths problem.";
+  result.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }catch(e){document.querySelector("#answerbox").hidden=true;result.style.display="block";error.textContent=e.message||"I couldn't solve that question. Check the notation and try again.";}
+}
 run.addEventListener("click",classify);question.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();classify()}});
 </script></body></html>
