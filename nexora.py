@@ -5,7 +5,7 @@ import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.re
 from pathlib import Path
 from datetime import datetime
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 HOME = Path.home() / "nexora-home"
 HOME.mkdir(parents=True, exist_ok=True)
 PHONE_STORAGE = Path.home() / "storage" / "shared"
@@ -147,7 +147,7 @@ def help_text():
         ("", "date / uptime", "Show date or session uptime"),
         ("", "df / du", "Show disk usage"),
         ("", "free / ps / env", "Memory, processes, environment"),
-        ("PACKAGES", "go get PACKAGE", "Install a Termux package"),
+        ("PACKAGES", "go get languages", "Choose from 10 language toolchains"),\n        ("", "go get PACKAGE", "Install a Termux package"),\n        ("", "new LANGUAGE NAME", "Create a file with the correct extension"),\n        ("", "run FILE", "Run a supported source file"),
         ("", "go list", "List installed packages"),
         ("", "go search NAME", "Search available packages"),
         ("", "go info PACKAGE", "Show package details"),
@@ -251,7 +251,139 @@ def run_pkg(args):
     if result.returncode:
         print(f"Package manager exited with code {result.returncode}.")
 
-def cmd_run(argv):
+
+LANGUAGES = [
+    ("Java", "java", "openjdk-21", ".java"),
+    ("Python", "python", "python", ".py"),
+    ("C", "c", "clang", ".c"),
+    ("C++", "cpp", "clang", ".cpp"),
+    ("JavaScript", "javascript", "nodejs", ".js"),
+    ("HTML", "html", None, ".html"),
+    ("Rust", "rust", "rust", ".rs"),
+    ("Go", "go", "golang", ".go"),
+    ("PHP", "php", "php", ".php"),
+    ("Ruby", "ruby", "ruby", ".rb"),
+]
+LANGUAGE_ALIASES = {
+    "java": "java", "python": "python", "py": "python",
+    "c": "c", "cpp": "cpp", "c++": "cpp",
+    "javascript": "javascript", "js": "javascript",
+    "html": "html", "rust": "rust", "rs": "rust",
+    "go": "go", "php": "php", "ruby": "ruby",
+}
+TEMPLATES = {
+    "python": 'def main():\\n    print("Hello from NEXORA")\\n\\nif __name__ == "__main__":\\n    main()\\n',
+    "java": 'public class {class_name} {{\\n    public static void main(String[] args) {{\\n        System.out.println("Hello from NEXORA");\\n    }}\\n}}\\n',
+    "c": '#include <stdio.h>\\n\\nint main(void) {\\n    printf("Hello from NEXORA\\\\n");\\n    return 0;\\n}\\n',
+    "cpp": '#include <iostream>\\n\\nint main() {\\n    std::cout << "Hello from NEXORA\\\\n";\\n    return 0;\\n}\\n',
+    "javascript": 'console.log("Hello from NEXORA");\\n',
+    "html": '<!doctype html>\\n<html lang="en">\\n<head>\\n  <meta charset="utf-8">\\n  <meta name="viewport" content="width=device-width, initial-scale=1">\\n  <title>NEXORA page</title>\\n</head>\\n<body>\\n  <h1>Hello from NEXORA</h1>\\n</body>\\n</html>\\n',
+    "rust": 'fn main() {\\n    println!("Hello from NEXORA");\\n}\\n',
+    "go": 'package main\\n\\nimport "fmt"\\n\\nfunc main() {\\n    fmt.Println("Hello from NEXORA")\\n}\\n',
+    "php": '<?php\\necho "Hello from NEXORA\\\\n";\\n',
+    "ruby": 'puts "Hello from NEXORA"\\n',
+}
+
+def language_menu():
+    print(paint("NEXORA LANGUAGE TOOLCHAINS", "1;94"))
+    print("-" * 58)
+    for i, (name, key, package, ext) in enumerate(LANGUAGES, 1):
+        detail = "markup — no compiler needed" if package is None else f"installs {package}"
+        print(f"{i:>2}. {name:<12} {ext:<7} {detail}")
+    print("-" * 58)
+    print("Choose numbers separated by commas, or type all.")
+    print("HTML is ready to create immediately; it does not need a compiler.")
+
+def install_languages(account):
+    if not shutil.which("pkg"):
+        raise ValueError("Language installation is available in Termux only.")
+    language_menu()
+    choice = input("Install which languages? ").strip().lower()
+    if choice in ("q", "quit", "cancel", ""):
+        print("No languages selected.")
+        return
+    selected = []
+    if choice == "all":
+        selected = LANGUAGES[:]
+    else:
+        for token in choice.split(","):
+            token = token.strip()
+            if not token.isdigit() or not 1 <= int(token) <= len(LANGUAGES):
+                raise ValueError(f"Invalid selection: {token}")
+            item = LANGUAGES[int(token)-1]
+            if item not in selected:
+                selected.append(item)
+    packages = sorted({item[2] for item in selected if item[2]})
+    if not packages:
+        print("HTML needs no package. Create a page with: new html index")
+        return
+    if not require_download_password(account):
+        return
+    print("Installing:", ", ".join(packages))
+    run_pkg(["install", *packages])
+
+def create_source_file(language, filename):
+    key = LANGUAGE_ALIASES.get(language.lower())
+    if not key:
+        raise ValueError("Unknown language. Use: new LANGUAGE filename")
+    ext = next(item[3] for item in LANGUAGES if item[1] == key)
+    name = Path(filename).name
+    if not name or name in (".", ".."):
+        raise ValueError("Provide a valid filename.")
+    if not name.lower().endswith(ext):
+        name += ext
+    target = safe_path(name)
+    if target.exists():
+        raise ValueError(f"File already exists: {target}")
+    template = TEMPLATES[key]
+    if key == "java":
+        class_name = re.sub(r"[^A-Za-z0-9_]", "", Path(name).stem) or "Main"
+        if class_name[0].isdigit():
+            class_name = "Main" + class_name
+        template = template.format(class_name=class_name)
+    target.write_text(template)
+    print(f"Created {target}")
+    print(f"Edit with: nano {target.name}")
+
+def run_source_file(filename):
+    path = safe_path(filename)
+    if not path.is_file():
+        raise ValueError(f"run: file not found: {path}")
+    ext = path.suffix.lower()
+    commands = {
+        ".py": ["python", str(path)],
+        ".js": ["node", str(path)],
+        ".php": ["php", str(path)],
+        ".rb": ["ruby", str(path)],
+        ".go": ["go", "run", str(path)],
+        ".rs": ["rustc", str(path), "-o", str(path.with_suffix(""))],
+        ".c": ["clang", str(path), "-o", str(path.with_suffix(""))],
+        ".cpp": ["clang++", str(path), "-o", str(path.with_suffix(""))],
+        ".java": ["javac", str(path)],
+    }
+    if ext == ".html":
+        print(f"HTML page created: {path}")
+        print("Open it in a browser to view it.")
+        return
+    command = commands.get(ext)
+    if not command:
+        raise ValueError(f"run: unsupported file extension: {ext or '(none)'}")
+    executable = command[0]
+    if not shutil.which(executable):
+        raise ValueError(f"{executable} is not installed. Use 'go get languages' first.")
+    if ext in (".c", ".cpp", ".rs"):
+        result = subprocess.run(command, cwd=str(path.parent), check=False)
+        if result.returncode:
+            return
+        binary = path.with_suffix("")
+        subprocess.run([str(binary)], cwd=str(path.parent), check=False)
+    elif ext == ".java":
+        result = subprocess.run(command, cwd=str(path.parent), check=False)
+        if result.returncode == 0:
+            subprocess.run(["java", "-cp", str(path.parent), path.stem], cwd=str(path.parent), check=False)
+    else:
+        subprocess.run(command, cwd=str(path.parent), check=False)
+\n\ndef cmd_run(argv):
     global cwd, GREEN, ROOT_MODE
     if not argv: return
     cmd, *a = argv
@@ -289,7 +421,7 @@ def cmd_run(argv):
             try: AUTH_FILE.chmod(0o600)
             except OSError: pass
             print(f"Password updated for {target}.")
-        elif cmd == "help": help_text()
+        elif cmd == "help": help_text()\n        elif cmd == "new":\n            if len(a) != 2: raise ValueError("Usage: new LANGUAGE FILENAME")\n            create_source_file(a[0], a[1])\n        elif cmd == "run":\n            if len(a) != 1: raise ValueError("Usage: run FILENAME")\n            run_source_file(a[0])
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "neofetch": neofetch()
         elif cmd == "nexora":
@@ -418,7 +550,7 @@ def cmd_run(argv):
         elif cmd == "go":
             if not a: raise ValueError("Usage: go get|list|search|info|update|remove")
             action = a[0].lower()
-            if action == "list" and len(a) == 1: run_pkg(["list-installed"])
+            if action == "get" and len(a) == 2 and a[1].lower() == "languages":\n                install_languages(ACCOUNT)\n            elif action == "list" and len(a) == 1: run_pkg(["list-installed"])
             elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
             elif action == "info" and len(a) == 2: run_pkg(["show", a[1]])
             elif action == "get" and len(a) == 2:
@@ -435,7 +567,7 @@ def cmd_run(argv):
                 package = a[1].lower()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go remove: invalid package name")
                 run_pkg(["uninstall", package])
-            else: raise ValueError("Usage: go get PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
+            else: raise ValueError("Usage: go get languages|PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
         elif cmd == "nmap":
             if not shutil.which("nmap"):
                 raise ValueError("Nmap is not installed. Run: go get nmap")
