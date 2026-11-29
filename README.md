@@ -83,7 +83,7 @@ Watch the commands being typed into the NEXORA-style terminal, followed by the s
 
 <div align="center">
 
-![NEXORA live terminal setup walkthrough](assets/nexora-live-terminal-setup-slower.gif)
+![NEXORA live terminal setup walkthrough](assets/nexora-live-terminal-setup-slower%283%29.gif)
 
 </div>
 
