@@ -1,0 +1,167 @@
+"""NEXORA Sentinel: defensive, read-only workspace security checks."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import shutil
+import time
+from pathlib import Path
+
+BASELINE = Path.home() / "nexora-home" / ".nexora_sentinel_baseline.json"
+CHUNK_SIZE = 1024 * 1024
+MAX_FILES = 20000
+
+def _digest(path: Path) -> str:
+    hasher = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(CHUNK_SIZE), b""):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+def _workspace_files(root: Path):
+    root = root.resolve()
+    count = 0
+    for base, dirs, files in os.walk(root, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if not (Path(base) / d).is_symlink())
+        for name in sorted(files):
+            path = Path(base) / name
+            if path == BASELINE or path.is_symlink():
+                continue
+            count += 1
+            if count > MAX_FILES:
+                raise ValueError(f"Scan stopped: workspace exceeds {MAX_FILES} files.")
+            yield path
+
+def status(workspace: Path) -> None:
+    usage = shutil.disk_usage(workspace)
+    print("NEXORA SENTINEL — SECURITY STATUS")
+    print(f"Platform       : {platform.system()} {platform.release()}")
+    print(f"Python         : {platform.python_version()}")
+    print(f"Workspace      : {workspace}")
+    print(f"Workspace free : {usage.free // (1024 * 1024)} MB")
+    print(f"Baseline       : {'present' if BASELINE.is_file() else 'not created'}")
+    print("Mode           : local defensive checks; no network probing")
+
+def integrity_init(workspace: Path) -> None:
+    root = workspace.resolve()
+    records = {}
+    errors = []
+    for path in _workspace_files(root):
+        try:
+            records[path.relative_to(root).as_posix()] = _digest(path)
+        except OSError as exc:
+            errors.append(f"{path.name}: {exc}")
+    data = {
+        "format": 1,
+        "root": str(root),
+        "created_at": int(time.time()),
+        "algorithm": "sha256",
+        "files": records,
+    }
+    BASELINE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = BASELINE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    temporary.replace(BASELINE)
+    print(f"Integrity baseline created: {len(records)} files")
+    print(f"Saved at: {BASELINE}")
+    for error in errors[:10]:
+        print("WARN:", error)
+    if len(errors) > 10:
+        print(f"... and {len(errors)-10} more read errors")
+
+def integrity_check(workspace: Path) -> None:
+    if not BASELINE.is_file():
+        raise ValueError("No baseline yet. Run: sentinel integrity init")
+    try:
+        data = json.loads(BASELINE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Cannot read integrity baseline: {exc}") from exc
+    root = workspace.resolve()
+    if data.get("root") != str(root):
+        raise ValueError("Baseline belongs to a different workspace.")
+    expected = data.get("files", {})
+    current = {}
+    errors = []
+    for path in _workspace_files(root):
+        try:
+            current[path.relative_to(root).as_posix()] = _digest(path)
+        except OSError as exc:
+            errors.append(f"{path.name}: {exc}")
+    added = sorted(current.keys() - expected.keys())
+    missing = sorted(expected.keys() - current.keys())
+    changed = sorted(name for name in current.keys() & expected.keys()
+                     if current[name] != expected[name])
+    print("INTEGRITY CHECK")
+    print(f"Unchanged : {len(current) - len(added) - len(changed)}")
+    print(f"Modified  : {len(changed)}")
+    print(f"Added     : {len(added)}")
+    print(f"Missing   : {len(missing)}")
+    for label, items in (("MODIFIED", changed), ("ADDED", added), ("MISSING", missing)):
+        for name in items[:30]:
+            print(f"{label}: {name}")
+        if len(items) > 30:
+            print(f"{label}: ... and {len(items)-30} more")
+    for error in errors[:10]:
+        print("WARN:", error)
+    if not (added or missing or changed or errors):
+        print("Result: workspace matches the saved baseline.")
+    elif added or missing or changed:
+        print("Result: differences found. Review them; a difference is not automatically malicious.")
+
+def audit(workspace: Path) -> None:
+    root = workspace.resolve()
+    files = 0
+    dirs = 0
+    executable = []
+    large = []
+    errors = []
+    for base, names, filenames in os.walk(root, followlinks=False):
+        dirs += len([n for n in names if not (Path(base) / n).is_symlink()])
+        for name in filenames:
+            path = Path(base) / name
+            if path == BASELINE or path.is_symlink():
+                continue
+            try:
+                info = path.stat()
+                files += 1
+                if info.st_mode & 0o111:
+                    executable.append(path.relative_to(root).as_posix())
+                if info.st_size >= 50 * 1024 * 1024:
+                    large.append((info.st_size, path.relative_to(root).as_posix()))
+            except OSError as exc:
+                errors.append(f"{name}: {exc}")
+    print("WORKSPACE AUDIT")
+    print(f"Directories : {dirs}")
+    print(f"Files       : {files}")
+    print(f"Executable files: {len(executable)}")
+    for name in executable[:20]:
+        print("EXECUTABLE:", name)
+    print(f"Large files (50 MB+): {len(large)}")
+    for size, name in sorted(large, reverse=True)[:20]:
+        print(f"LARGE: {size // (1024*1024)} MB  {name}")
+    for error in errors[:10]:
+        print("WARN:", error)
+    print("Note: these are inventory findings, not malware verdicts.")
+
+def run(args: list[str], workspace: Path) -> None:
+    if not args or args[0] in ("help", "--help"):
+        print("NEXORA SENTINEL — defensive workspace tools")
+        print("  sentinel status             Show security environment")
+        print("  sentinel audit              Inventory workspace files")
+        print("  sentinel integrity init     Save SHA-256 file baseline")
+        print("  sentinel integrity check    Compare files with baseline")
+        print("All checks are local and limited to ~/nexora-home.")
+        return
+    action = args[0].lower()
+    if action == "status" and len(args) == 1:
+        status(workspace)
+    elif action == "audit" and len(args) == 1:
+        audit(workspace)
+    elif action == "integrity" and len(args) == 2 and args[1] == "init":
+        integrity_init(workspace)
+    elif action == "integrity" and len(args) == 2 and args[1] == "check":
+        integrity_check(workspace)
+    else:
+        raise ValueError("Usage: sentinel status|audit|integrity init|check")
