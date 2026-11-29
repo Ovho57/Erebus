@@ -7,6 +7,8 @@ import os
 import platform
 import shutil
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 BASELINE = Path.home() / "nexora-home" / ".nexora_sentinel_baseline.json"
@@ -210,6 +212,70 @@ TOOL_CATALOG = [
     ]),
 ]
 
+
+def hash_reputation(args: list[str], workspace: Path) -> None:
+    """Hash a local file and optionally look up its hash with VirusTotal."""
+    if len(args) != 1:
+        raise ValueError("Usage: sentinel hash reputation FILE")
+
+    root = workspace.resolve()
+    supplied = Path(args[0]).expanduser()
+    path = (supplied if supplied.is_absolute() else root / supplied).resolve()
+
+    try:
+        path.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("For safety, hash reputation only accepts files inside ~/nexora-home.") from exc
+
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("File not found, not a regular file, or symbolic links are not supported.")
+
+    digest = _digest(path)
+    _heading("HASH REPUTATION")
+    print(f"File   : {path.relative_to(root)}")
+    print(f"SHA256 : {digest}")
+
+    api_key = os.environ.get("VT_API_KEY", "").strip()
+    if not api_key:
+        print("Reputation: NOT CHECKED")
+        print("Reason: VirusTotal API key is not configured.")
+        print("Set VT_API_KEY in your Termux session to enable hash-only lookups.")
+        print("No file contents were uploaded.")
+        return
+
+    request = urllib.request.Request(
+        f"https://www.virustotal.com/api/v3/files/{digest}",
+        headers={"x-apikey": api_key, "Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            print("Reputation: NO RECORD FOUND")
+            print("This does not prove the file is safe.")
+            return
+        if exc.code == 401:
+            raise ValueError("VirusTotal rejected the API key. Check VT_API_KEY.") from exc
+        if exc.code == 429:
+            raise ValueError("VirusTotal rate limit reached. Try again later.") from exc
+        raise ValueError(f"VirusTotal lookup failed with HTTP {exc.code}.") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise ValueError(f"Could not reach VirusTotal: {exc}") from exc
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("VirusTotal returned an unreadable response.") from exc
+
+    attributes = result.get("data", {}).get("attributes", {})
+    stats = attributes.get("last_analysis_stats", {})
+    print("Source : VirusTotal")
+    print(f"Malicious : {stats.get('malicious', 0)}")
+    print(f"Suspicious: {stats.get('suspicious', 0)}")
+    print(f"Undetected: {stats.get('undetected', 0)}")
+    print(f"Harmless  : {stats.get('harmless', 0)}")
+    print("Note: detections are signals for investigation, not a definitive verdict.")
+    print("Only the file hash was queried; file contents were not uploaded.")
+
 def tools_catalog() -> None:
     _heading("BLUE TEAM TOOLBOX")
     total = sum(len(items) for _, items in TOOL_CATALOG)
@@ -230,6 +296,7 @@ def run(args: list[str], workspace: Path) -> None:
         print("  sentinel audit              Inventory workspace files")
         print("  sentinel integrity init     Save SHA-256 file baseline")
         print("  sentinel integrity check    Compare files with baseline")
+        print("  sentinel hash reputation FILE  Calculate SHA-256 and check reputation")
         print("All checks are local and limited to ~/nexora-home.")
         return
     action = args[0].lower()
@@ -244,5 +311,7 @@ def run(args: list[str], workspace: Path) -> None:
         integrity_init(workspace)
     elif action == "integrity" and len(args) == 2 and args[1] == "check":
         integrity_check(workspace)
+    elif action == "hash" and len(args) == 3 and args[1].lower() == "reputation":
+        hash_reputation(args[2:], workspace)
     else:
-        raise ValueError("Usage: sentinel status|audit|integrity init|check")
+        raise ValueError("Usage: sentinel status|audit|integrity init|check|hash reputation FILE")
