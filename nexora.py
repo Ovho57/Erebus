@@ -5,6 +5,7 @@ import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.re
 from pathlib import Path
 from datetime import datetime
 from core.editor import edit_file
+from core.sentinel import run as sentinel_run
 
 VERSION = "0.5.0"
 HOME = Path.home() / "nexora-home"
@@ -158,6 +159,9 @@ def help_text():
         ("", "go info PACKAGE", "Show package details"),
         ("", "go update", "Update package lists and installed packages"),
         ("", "go remove PACKAGE", "Remove an installed package"),
+        ("SECURITY", "sentinel status", "Show local security status"),
+        ("", "sentinel audit", "Inventory workspace files"),
+        ("", "sentinel integrity init/check", "Create or verify a SHA-256 baseline"),
         ("NETWORK", "ip", "Show network address information"),
         ("", "nmap [options] TARGET", "Run Nmap on systems you are authorised to test"),
         ("", "ping HOST", "Check HTTPS connectivity (TCP 443)"),
@@ -438,6 +442,8 @@ def cmd_run(argv):
         elif cmd == "edit":
             if len(a) != 1: raise ValueError("Usage: edit FILENAME")
             edit_file(safe_path(a[0]))
+        elif cmd == "sentinel":
+            sentinel_run(a, HOME)
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "neofetch": neofetch()
         elif cmd == "nexora":
