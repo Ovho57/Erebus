@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010"><title>NEXORA Terminal</title>
+<style>
+:root{color-scheme:dark;--fg:#d6d6d6;--muted:#858585;--accent:#79aee8;--bg:#101010;--green:#63c879}
+*{box-sizing:border-box}body{margin:0;background:#090909;color:var(--fg);font:15px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;min-height:100vh}
+main{max-width:1000px;margin:0 auto;padding:22px 20px 48px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292929;padding:0 0 12px;margin-bottom:18px;color:var(--muted);font-size:12px}.brand{color:var(--accent);letter-spacing:.12em}
+#terminal{min-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}.welcome{color:var(--muted);margin-bottom:18px}.ascii{color:var(--accent);font-size:clamp(8px,1.6vw,14px);line-height:1.15;margin:14px 0;white-space:pre}
+.line{margin:3px 0}.prompt{color:var(--fg)}.host{color:var(--accent)}.arrow{color:var(--accent);margin-right:10px}.output{color:var(--fg)}.muted{color:var(--muted)}.good{color:var(--green)}.error{color:#d98282}
+form{display:flex;align-items:baseline;gap:0;margin-top:4px}label{white-space:nowrap}.input-arrow{color:var(--accent);margin-right:10px}input{background:transparent;border:0;outline:0;color:var(--fg);font:inherit;min-width:0;flex:1;caret-color:var(--accent)}
+footer{margin-top:32px;border-top:1px solid #292929;padding-top:10px;color:#666;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+body.green{--fg:#63c879;--muted:#4d9d5d;--accent:#63c879}
+@media(max-width:600px){main{padding:14px 12px}#terminal{font-size:13px}.top{font-size:11px}}
+</style></head>
+<body><main>
+<div class="top"><span class="brand">NEXORA</span><span>terminal · web preview · v0.1.0</span></div>
+<section id="terminal" aria-label="Terminal output">
+<div class="welcome">NEXORA OS [Version 0.1.0]<br>Browser terminal preview. Type <span class="host">help</span> to see available commands.</div>
+<pre class="ascii">        _   _ _______  ___  ____    _    
+       |  | | ____ / / |  _ \  / \   
+       |  \| |  _|  \  /  | |_) |/ _ \  
+       | |\  | |___ /  \  |  _ </ ___ \ 
+       |_| \_|_____/_/\_\ |_| \_/_/   \_\</pre>
+<div class="muted">This is a browser-based command simulator, not a real operating system.</div>
+<div id="history"></div>
+<form id="command-form" autocomplete="off"><label id="prompt-label"><span class="prompt">user@</span><span class="host">nexora</span><span class="prompt"> ~</span></label><span class="input-arrow">╰─&gt;</span><input id="command-input" aria-label="Enter command" autofocus spellcheck="false"></form>
+</section>
+<footer><span>NEXORA OS · experimental build</span><span>Virtual filesystem · data stays in this browser</span></footer>
+</main>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s), historyEl=$('#history'), input=$('#command-input'), form=$('#command-form'), promptLabel=$('#prompt-label');
+const KEY='nexora-vfs-v1', START={type:'dir',children:{home:{type:'dir',children:{user:{type:'dir',children:{}}}},tmp:{type:'dir',children:{}}}};
+let fs;try{fs=JSON.parse(localStorage.getItem(KEY))||START}catch{fs=START}
+let cwd=['home','user'], history=[], histIndex=0, started=Date.now();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(fs))}catch{}};
+const path=()=>'/'+cwd.join('/');
+const get=(parts)=>parts.reduce((node,p)=>node&&node.type==='dir'?node.children[p]:null,fs);
+const resolve=(p)=>{let a=p.startsWith('/')?[]:[...cwd];for(const bit of p.split('/')){if(!bit||bit==='.')continue;if(bit==='..')a.pop();else a.push(bit)}return a};
+function print(text='',cls='output'){const d=document.createElement('div');d.className='line '+cls;d.textContent=text;historyEl.append(d);$('#terminal').scrollTop=$('#terminal').scrollHeight}
+function prompt(){promptLabel.innerHTML='<span class="prompt">user@</span><span class="host">nexora</span><span class="prompt"> '+(cwd.length? '~'+(cwd.length>2?'/'+cwd.slice(2).join('/'):''):'/')+'</span>'}
+function help(){print('Available commands:');print('  help       Show this help');print('  clear      Clear the terminal');print('  nexora     Show NEXORA logo and version');print('  version    Show version');print('  sysinfo    Show preview system information');print('  whoami     Show current user');print('  hostname   Show host name');print('  date       Show local date and time');print('  uptime     Show preview session uptime');print('  pwd        Print working directory');print('  ls         List directory contents');print('  cd [dir]   Change directory');print('  mkdir dir  Create a directory');print('  touch file Create an empty file');print('  echo text  Print text');print('  cat file   Display a text file');print('  color b    Change terminal text to green');print('  color default  Restore terminal colours');print('');print('Note: this preview uses a virtual filesystem. It cannot run host commands or programs.')}
+function run(raw){const trimmed=raw.trim();if(!trimmed)return;history.push(raw);histIndex=history.length;print('user@nexora '+path(),'muted');print('╰─> '+raw,'host');const parts=trimmed.match(/"(?:[^"]*)"|'(?:[^']*)'|\S+/g)||[];const args=parts.map(x=>x.replace(/^["']|["']$/g,''));const cmd=args.shift();const arg=args.join(' ');
+switch(cmd){
+case'help':help();break;case'clear':historyEl.innerHTML='';break;case'version':print('NEXORA OS preview v0.1.0');break;
+case'nexora':print('NEXORA OS v0.1.0 · Codename: First Light','host');print('A Linux-inspired environment, built step by step.');break;
+case'whoami':print('user');break;case'hostname':print('nexora');break;case'date':print(new Date().toString());break;case'uptime':print('Preview session: '+Math.floor((Date.now()-started)/1000)+' seconds');break;
+case'sysinfo':print('System: NEXORA browser preview');print('Architecture: '+(navigator.userAgentData?.platform||navigator.platform||'unknown'));print('Runtime: Browser JavaScript');print('Filesystem: Virtual (local browser storage)');break;
+case'pwd':print(path());break;
+case'ls':{const dir=get(cwd);if(!dir||dir.type!=='dir'){print('ls: cannot access directory','error');break}const names=Object.keys(dir.children);print(names.length?names.map(n=>n+(dir.children[n].type==='dir'?'/':'')).join('  '):'(empty directory)');break}
+case'cd':{const target=args[0]||'/home/user',p=resolve(target),node=get(p);if(node&&node.type==='dir'){cwd=p;prompt()}else print('cd: no such directory: '+target,'error');break}
+case'mkdir':case'touch':{if(!args[0]){print(cmd+': missing operand','error');break}const p=resolve(args[0]),name=p.pop(),parent=get(p);if(!name||!parent||parent.type!=='dir'){print(cmd+': invalid path','error');break}if(parent.children[name]){print(cmd+': already exists: '+name,'error');break}parent.children[name]=cmd==='mkdir'?{type:'dir',children:{}}:{type:'file',content:''};save();print(cmd+': created '+args[0],'good');break}
+case'echo':print(arg);break;
+case'cat':{if(!args[0]){print('cat: missing file operand','error');break}const node=get(resolve(args[0]));if(node&&node.type==='file')print(node.content||'');else print('cat: cannot read '+args[0],'error');break}
+case'color':if(args[0]==='b'){document.body.classList.add('green');print('Terminal colour changed to green.','good')}else if(args[0]==='default'){document.body.classList.remove('green');print('Terminal colours restored.','good')}else print('Usage: color b | color default','error');break;
+default:print(cmd+': command not found. Type help for available commands.','error');
+}}
+form.addEventListener('submit',e=>{e.preventDefault();run(input.value);input.value='';input.focus()});
+input.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();if(histIndex>0)input.value=history[--histIndex]}if(e.key==='ArrowDown'){e.preventDefault();if(histIndex<history.length)input.value=history[++histIndex]||''}});
+document.addEventListener('click',e=>{if(!getSelection().toString())input.focus()});prompt();
+})();
+</script></body></html>
