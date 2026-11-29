@@ -380,7 +380,7 @@ def cmd_run(argv):
                         except OSError: pass
             except OSError: print(f"{os.getpid()}  nexora")
         elif cmd == "go":
-            if not a: raise ValueError("Usage: go get|list|search|info|update|remove")
+            if not a: raise ValueError("Usage: go get|list|modules|search|info|update|remove")
             action = a[0].lower()
             if action == "list" and len(a) == 1: run_pkg(["list-installed"])
             elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
