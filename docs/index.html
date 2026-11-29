@@ -28,9 +28,10 @@ main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:30px 17px 150px}
 </div></section><section id="messages" aria-live="polite"></section></main>
 <div class="composer-wrap"><form class="composer" id="form"><textarea id="question" rows="1" maxlength="500" placeholder="Message EREBUS…" aria-label="Maths question"></textarea><button id="send" type="submit" aria-label="Send question">↑</button></form><div class="hint">EREBUS can make mistakes. Check important answers and working.</div></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/nerdamer@2.1.0/dist/nerdamer.core.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/nerdamer@2.1.0/Algebra.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/nerdamer@2.1.0/Calculus.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Solve.js"></script>
 <script>
 const $=s=>document.querySelector(s),messages=$("#messages"),input=$("#question"),send=$("#send");
 function addMessage(role,text,extra){$("#welcome").style.display="none";const row=document.createElement("article");row.className="msg "+role;const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"YOU":"E";const body=document.createElement("div");body.className="body";const who=document.createElement("div");who.className="who";who.textContent=role==="user"?"You":"EREBUS";const content=document.createElement("div");content.className="content";const p=document.createElement("p");p.textContent=text;content.append(p);if(extra){if(extra.answer!==undefined){const a=document.createElement("div");a.className="answer";a.textContent=extra.answer;content.append(a)}if(extra.steps&&extra.steps.length){const box=document.createElement("div");box.className="work";const h=document.createElement("h3");h.textContent="Working";const ol=document.createElement("ol");extra.steps.forEach(s=>{const li=document.createElement("li");li.textContent=s;ol.append(li)});box.append(h,ol);content.append(box)}if(extra.topic){const tag=document.createElement("div");tag.className="topic";tag.textContent="Detected: "+extra.topic;content.append(tag)}}body.append(who,content);row.append(avatar,body);messages.append(row);window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}
