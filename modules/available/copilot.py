@@ -19,11 +19,11 @@ def install():
             "GitHub Copilot CLI needs Node.js 22+ and npm. "
             "Install a compatible Node.js release in Termux, then retry."
         )
-    version = _run([node, "--version"])
+    version = subprocess.run([node, "--version"], capture_output=True, text=True, check=False)
     if version.returncode != 0:
         raise RuntimeError("Could not check Node.js version.")
     try:
-        major = int(version.stdout.decode().strip().lstrip("v").split(".")[0])
+        major = int(version.stdout.strip().lstrip("v").split(".")[0])
     except (ValueError, IndexError):
         raise RuntimeError("Could not understand the Node.js version.")
     if major < 22:
