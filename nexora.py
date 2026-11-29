@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""NEXORA OS terminal preview for Termux/Linux. Files are sandboxed in ~/nexora-home."""
+from __future__ import annotations
+import os, sys, shlex, shutil, socket, time, platform, subprocess, urllib.request, urllib.error
+from pathlib import Path
+from datetime import datetime
+
+VERSION = "0.2.0"
+HOME = Path.home() / "nexora-home"
+HOME.mkdir(parents=True, exist_ok=True)
+cwd = HOME
+started = time.monotonic()
+GREEN = False
+
+def paint(s, code):
+    return f"\033[{code}m{s}\033[0m" if sys.stdout.isatty() else s
+
+def prompt():
+    try: shown = "~" + str(cwd.relative_to(HOME))
+    except ValueError: shown = "~"
+    shown = shown.rstrip("/") or "~"
+    return f"user@{paint('nexora', '94' if not GREEN else '92')} {shown}\n{paint('╰─>', '94' if not GREEN else '92')} "
+
+def safe_path(raw):
+    p = Path(raw).expanduser()
+    if not p.is_absolute(): p = cwd / p
+    p = Path(os.path.abspath(p))
+    if p != HOME and HOME not in p.parents:
+        raise ValueError("Access is limited to the NEXORA home workspace: " + str(HOME))
+    return p
+
+def fmt_size(n):
+    for unit in ("B","KB","MB","GB","TB"):
+        if n < 1024 or unit == "TB": return f"{n:.1f} {unit}"
+        n /= 1024
+
+def help_text():
+    print("""NEXORA OS v0.2.0 — command reference
+
+Files:       ls [path], pwd, cd [dir], mkdir dir, touch file, cat file
+             cp source dest, mv source dest, rm file, rmdir dir
+             tree [path], find [path] name, stat path
+Text:        echo text, grep pattern file, head file, tail file
+             wc file, sort file
+System:      whoami, hostname, uname, sysinfo, date, uptime
+             df, du [path], free, ps, env
+Network:     ip, ping host, nslookup host, curl URL, wget URL
+NEXORA:      nexora, version, help, clear, color b|default, exit
+
+Safety: File commands are restricted to ~/nexora-home.
+Network requests use normal DNS/HTTPS and may require internet access.
+This is a user-space terminal environment, not a replacement operating system.""")
+    
+def cmd_run(argv):
+    global cwd, GREEN
+    if not argv: return
+    cmd, *a = argv
+    try:
+        if cmd in ("exit","quit"): raise SystemExit
+        elif cmd == "help": help_text()
+        elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
+        elif cmd == "nexora":
+            print(paint("N E X O R A", "94")); print("A Linux-inspired user-space environment")
+        elif cmd == "clear": os.system("clear")
+        elif cmd == "color":
+            GREEN = bool(a and a[0] == "b")
+            if a and a[0] == "default": GREEN = False
+            print("Terminal colour updated.")
+        elif cmd == "pwd": print(cwd)
+        elif cmd == "whoami": print(os.getenv("USER", "user"))
+        elif cmd == "hostname": print(socket.gethostname())
+        elif cmd == "date": print(datetime.now().astimezone().strftime("%a %b %d %H:%M:%S %Z %Y"))
+        elif cmd == "uptime": print(f"NEXORA session uptime: {int(time.monotonic()-started)} seconds")
+        elif cmd == "uname":
+            if a and a[0] == "-a": print(platform.uname())
+            else: print(platform.system())
+        elif cmd == "sysinfo":
+            print(f"System: {platform.system()} {platform.release()}"); print(f"Machine: {platform.machine()}")
+            print(f"Python: {platform.python_version()}"); print(f"Workspace: {HOME}")
+        elif cmd == "ls":
+            p = safe_path(a[0]) if a else cwd
+            for x in sorted(p.iterdir(), key=lambda z:(not z.is_dir(),z.name.lower())):
+                print(x.name + ("/" if x.is_dir() else ""))
+        elif cmd == "cd":
+            p = safe_path(a[0]) if a else HOME
+            if not p.is_dir(): raise ValueError(f"cd: not a directory: {p}")
+            cwd = p
+        elif cmd == "mkdir":
+            if not a: raise ValueError("mkdir: missing operand")
+            for x in a: safe_path(x).mkdir(parents=True, exist_ok=False)
+        elif cmd == "touch":
+            if not a: raise ValueError("touch: missing operand")
+            for x in a: safe_path(x).touch(exist_ok=True)
+        elif cmd == "cat":
+            if not a: raise ValueError("cat: missing file operand")
+            for x in a: print(safe_path(x).read_text(errors="replace"), end="")
+        elif cmd in ("cp","mv"):
+            if len(a)!=2: raise ValueError(f"{cmd}: usage: {cmd} SOURCE DEST")
+            src,dst=map(safe_path,a)
+            if cmd=="cp":
+                shutil.copytree(src,dst) if src.is_dir() else shutil.copy2(src,dst)
+            else: shutil.move(str(src),str(dst))
+        elif cmd == "rm":
+            if not a: raise ValueError("rm: missing operand")
+            for x in a:
+                p=safe_path(x)
+                if p.is_dir(): raise ValueError("rm: refusing directory; use rmdir for an empty directory")
+                p.unlink()
+        elif cmd == "rmdir":
+            if not a: raise ValueError("rmdir: missing operand")
+            for x in a: safe_path(x).rmdir()
+        elif cmd == "tree":
+            root=safe_path(a[0]) if a else cwd
+            for base, dirs, files in os.walk(root):
+                rel=Path(base).relative_to(root)
+                depth=len(rel.parts)
+                dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+                for name in sorted(dirs)+sorted(files):
+                    print("  "*depth+"|-- "+name+("/" if (Path(base)/name).is_dir() else ""))
+        elif cmd == "find":
+            if len(a)<2: raise ValueError("find: usage: find PATH NAME")
+            root=safe_path(a[0]); needle=a[1].lower()
+            for p in root.rglob("*"):
+                if needle in p.name.lower(): print(p)
+        elif cmd == "stat":
+            if not a: raise ValueError("stat: missing operand")
+            p=safe_path(a[0]); s=p.stat()
+            print(f"File: {p}\nType: {'directory' if p.is_dir() else 'file'}\nSize: {s.st_size} bytes\nModified: {datetime.fromtimestamp(s.st_mtime)}")
+        elif cmd == "echo": print(" ".join(a))
+        elif cmd in ("head","tail","wc","sort","grep"):
+            if cmd=="grep":
+                if len(a)<2: raise ValueError("grep: usage: grep PATTERN FILE")
+                lines=safe_path(a[1]).read_text(errors="replace").splitlines()
+                for n,line in enumerate(lines,1):
+                    if a[0] in line: print(f"{n}:{line}")
+            else:
+                if not a: raise ValueError(f"{cmd}: missing file operand")
+                lines=safe_path(a[0]).read_text(errors="replace").splitlines()
+                if cmd=="head": print("\n".join(lines[:10]))
+                elif cmd=="tail": print("\n".join(lines[-10:]))
+                elif cmd=="sort": print("\n".join(sorted(lines)))
+                else: print(f"{len(lines)} lines, {sum(len(x.split()) for x in lines)} words, {sum(len(x) for x in lines)} characters")
+        elif cmd == "df":
+            u=shutil.disk_usage(HOME); print(f"Workspace disk: total {fmt_size(u.total)}  used {fmt_size(u.used)}  free {fmt_size(u.free)}")
+        elif cmd == "du":
+            p=safe_path(a[0]) if a else cwd
+            total=sum(x.stat().st_size for x in p.rglob("*") if x.is_file()) if p.is_dir() else p.stat().st_size
+            print(f"{fmt_size(total)}\t{p}")
+        elif cmd == "free":
+            try:
+                data=Path("/proc/meminfo").read_text().splitlines()
+                for line in data[:3]: print(line)
+            except OSError: print("Memory details are not available on this device.")
+        elif cmd == "env":
+            for k,v in sorted(os.environ.items()): print(f"{k}={v}")
+        elif cmd == "ps":
+            print("PID  COMMAND")
+            try:
+                for p in Path("/proc").iterdir():
+                    if p.name.isdigit():
+                        try: print(f"{p.name}  { (p/'comm').read_text().strip() }")
+                        except OSError: pass
+            except OSError: print(f"{os.getpid()}  nexora")
+        elif cmd == "ip":
+            print("Hostname:",socket.gethostname())
+            try: print("Addresses:",", ".join(sorted({x[4][0] for x in socket.getaddrinfo(socket.gethostname(),None)})))
+            except OSError as e: print("Address lookup:",e)
+            print("Note: interface details depend on Android/Termux permissions.")
+        elif cmd == "nslookup":
+            if not a: raise ValueError("nslookup: usage: nslookup HOST")
+            for item in sorted({x[4][0] for x in socket.getaddrinfo(a[0],None)}): print(item)
+        elif cmd == "ping":
+            if not a: raise ValueError("ping: usage: ping HOST")
+            try:
+                ip=socket.gethostbyname(a[0]); start=time.monotonic()
+                with socket.create_connection((ip,443),timeout=4): pass
+                print(f"HTTPS TCP check: {a[0]} ({ip}) reachable in {(time.monotonic()-start)*1000:.1f} ms")
+                print("Note: this is a TCP port 443 check, not ICMP ping.")
+            except OSError as e: print(f"Host check failed: {e}")
+        elif cmd in ("curl","wget"):
+            if not a: raise ValueError(f"{cmd}: usage: {cmd} URL")
+            url=a[0]
+            if not url.startswith(("https://","http://")): raise ValueError("Please provide an http:// or https:// URL")
+            req=urllib.request.Request(url,headers={"User-Agent":"NEXORA-Termux/0.2"})
+            with urllib.request.urlopen(req,timeout=15) as r:
+                data=r.read(2_000_000)
+                name=Path(urllib.request.urlparse(r.url).path).name or "index.html"
+                if cmd=="wget":
+                    dest=safe_path(name); dest.write_bytes(data); print(f"Saved {dest} ({len(data)} bytes)")
+                else:
+                    print(f"HTTP {r.status} {r.reason}"); print(data.decode("utf-8",errors="replace")[:5000])
+        else: print(f"{cmd}: command not found. Type help.")
+    except (OSError, ValueError, shutil.Error, urllib.error.URLError) as e:
+        print(f"{cmd}: {e}", file=sys.stderr)
+
+def main():
+    print(paint("NEXORA OS", "94")); print(f"Termux edition v{VERSION}")
+    print(f"Workspace: {HOME}")
+    print("Type 'help' for commands, 'exit' to quit.\n")
+    while True:
+        try: line=input(prompt())
+        except (EOFError, KeyboardInterrupt):
+            print("\nUse 'exit' to close NEXORA."); continue
+        try: cmd_run(shlex.split(line))
+        except SystemExit: print("NEXORA session closed."); break
+        except ValueError as e: print("NEXORA:",e)
+
+if __name__=="__main__": main()
