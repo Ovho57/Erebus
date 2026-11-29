@@ -1,6 +1,6 @@
 <div align="center">
 
-![NEXORA animated header](https://capsule-render.vercel.app/api?type=waving&color=0:101820,50:123B35,100:1F6B55&height=190&section=header&text=NEXORA%20OS&fontSize=52&fontColor=E6F4EA&animation=twinkling&fontAlignY=38)
+![NEXORA lightning header](https://capsule-render.vercel.app/api?type=venom&color=0:071A2B,35:00BFFF,65:39FFB6,100:071A2B&height=210&section=header&text=NEXORA%20OS&fontSize=56&fontColor=E8FFFF&animation=twinkling&fontAlignY=38&stroke=00D9FF&strokeWidth=2)
 
 [![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&duration=2800&pause=900&color=62D6A5&center=true&vCenter=true&width=650&lines=A+Linux-inspired+command+environment;Built+step+by+step;Android+%7C+Termux+%7C+Linux)](https://git.io/typing-svg)
 
