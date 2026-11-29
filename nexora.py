@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NEXORA OS terminal preview for Termux/Linux. Files are sandboxed in ~/nexora-home."""
 from __future__ import annotations
-import os, sys, shlex, shutil, socket, time, platform, subprocess, urllib.request, urllib.error
+import os, sys, shlex, shutil, socket, time, platform, urllib.request, urllib.error, urllib.parse
 from pathlib import Path
 from datetime import datetime
 
@@ -184,7 +184,7 @@ def cmd_run(argv):
             req=urllib.request.Request(url,headers={"User-Agent":"NEXORA-Termux/0.2"})
             with urllib.request.urlopen(req,timeout=15) as r:
                 data=r.read(2_000_000)
-                name=Path(urllib.request.urlparse(r.url).path).name or "index.html"
+                name=Path(urllib.parse.urlparse(r.url).path).name or "index.html"
                 if cmd=="wget":
                     dest=safe_path(name); dest.write_bytes(data); print(f"Saved {dest} ({len(data)} bytes)")
                 else:
