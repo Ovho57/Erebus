@@ -113,7 +113,7 @@ Use `home` to return to NEXORA's own workspace.
 | Files | `mkdir`, `touch`, `cat`, `cp`, `mv`, `rm`, `rmdir` |
 | Search and text | `tree`, `find`, `stat`, `grep`, `head`, `tail`, `wc`, `sort`, `echo` |
 | System | `whoami`, `hostname`, `uname`, `sysinfo`, `date`, `uptime`, `df`, `du`, `free`, `ps`, `env` |
-| Network | `ip`, `ping`, `nslookup`, `curl`, `wget` |
+| Network | `wifi`, `net`, `router`, `ip`, `ping`, `nslookup`, `curl`, `wget` |
 | Packages | `go get`, `go list`, `go search`, `go info`, `go update`, `go remove` |
 | NEXORA | `help`, `version`, `neofetch`, `nexora`, `color`, `clear`, `exit` |
 
@@ -207,21 +207,23 @@ NEXORA is an early experimental project. Some commands depend on Termux, Android
 
 </div>
 
+## Wi-Fi and network commands
 
-## NEXORA Sentinel — Blue Team
-
-Sentinel is the first defensive-security component for the Termux edition. It currently provides local workspace inventory and SHA-256 integrity checks.
+The Termux edition includes local network diagnostics:
 
 ```text
-sentinel status
-sentinel audit
-sentinel integrity init
-sentinel integrity check
+wifi help
+wifi info
+wifi devices
+wifi devices count
+net help
+net status
+net internet
+net dns example.com
+net route
+net interfaces
+router info
+router page
 ```
 
-- `status` reports the local environment and baseline state.
-- `audit` inventories files, executable permissions, and large files.
-- `integrity init` saves a local SHA-256 baseline for the NEXORA workspace.
-- `integrity check` reports files that changed, appeared, or disappeared since the baseline.
-
-Sentinel is read-only apart from creating or replacing its own baseline file. It is limited to `~/nexora-home`; it does not scan Android private app data, inspect other users' devices, or declare files malicious. Review reported differences before deciding whether they are expected.
+`wifi devices` reads the neighbour cache already maintained by Android/Linux. It does not actively scan the network, and it may not show every device connected to the router. SSID details may require the Termux:API app and companion package. Router management pages still require the router's normal login.
