@@ -1,7 +1,7 @@
 """Fast unit tests for the NEXORA core."""
 import unittest
 from core.engine import CommandEngine
-from core.parser import CommandParseError, parse_command
+from core.parser import (CommandParseError, clear_parser_cache, parse_command, parser_cache_info)
 from core.registry import Command, CommandRegistry
 
 class ParserTests(unittest.TestCase):
@@ -85,3 +85,26 @@ class StressTests(unittest.TestCase):
         for _ in range(2_000):
             engine.execute("run")
         self.assertEqual(engine.registry.names(), before)
+
+
+class ParserCacheTests(unittest.TestCase):
+    def setUp(self):
+        clear_parser_cache()
+
+    def test_repeated_line_uses_cache(self):
+        parse_command("echo cached")
+        parse_command("echo cached")
+        info = parser_cache_info()
+        self.assertEqual(info.hits, 1)
+        self.assertEqual(info.misses, 1)
+
+    def test_returned_arguments_cannot_mutate_cache(self):
+        first = parse_command("echo safe")
+        first.append("changed")
+        self.assertEqual(parse_command("echo safe"), ["echo", "safe"])
+
+    def test_cache_is_bounded(self):
+        for index in range(1_100):
+            parse_command(f"echo item-{index}")
+        info = parser_cache_info()
+        self.assertLessEqual(info.currsize, info.maxsize)
