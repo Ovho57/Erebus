@@ -34,9 +34,17 @@ def _workspace_files(root: Path):
                 raise ValueError(f"Scan stopped: workspace exceeds {MAX_FILES} files.")
             yield path
 
+def _heading(section: str) -> None:
+    # Bright cyan is Sentinel's own identity colour; bold makes the title stand out.
+    print("\\033[1;96m")
+    print("  NEXORA SENTINEL")
+    print("  ━━━━━━━━━━━━━━━━━━━━━━━━━")
+    print(f"  {section}")
+    print("\\033[0m")
+
 def status(workspace: Path) -> None:
     usage = shutil.disk_usage(workspace)
-    print("NEXORA SENTINEL — SECURITY STATUS")
+    _heading("SECURITY STATUS")
     print(f"Platform       : {platform.system()} {platform.release()}")
     print(f"Python         : {platform.python_version()}")
     print(f"Workspace      : {workspace}")
@@ -93,7 +101,7 @@ def integrity_check(workspace: Path) -> None:
     missing = sorted(expected.keys() - current.keys())
     changed = sorted(name for name in current.keys() & expected.keys()
                      if current[name] != expected[name])
-    print("INTEGRITY CHECK")
+    _heading("INTEGRITY CHECK")
     print(f"Unchanged : {len(current) - len(added) - len(changed)}")
     print(f"Modified  : {len(changed)}")
     print(f"Added     : {len(added)}")
@@ -132,7 +140,7 @@ def audit(workspace: Path) -> None:
                     large.append((info.st_size, path.relative_to(root).as_posix()))
             except OSError as exc:
                 errors.append(f"{name}: {exc}")
-    print("WORKSPACE AUDIT")
+    _heading("WORKSPACE AUDIT")
     print(f"Directories : {dirs}")
     print(f"Files       : {files}")
     print(f"Executable files: {len(executable)}")
