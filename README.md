@@ -38,6 +38,18 @@ The long-term goal is to grow NEXORA into a more complete desktop environment an
 | Package shortcuts | Use `go get` to install Termux packages |
 | Custom terminal | NEXORA banner, help screen and terminal colours |
 
+## Animated terminal walkthrough
+
+Watch the setup commands appear one line at a time, like a short terminal typing demo:
+
+<div align="center">
+
+[![NEXORA setup terminal animation](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=15&duration=1800&pause=700&color=62D6A5&center=true&vCenter=true&width=720&height=120&lines=%24+pkg+update+%26%26+pkg+upgrade;%24+pkg+install+python+git;%24+git+clone+https%3A%2F%2Fgithub.com%2FOvho57%2FErebus.git;%24+cd+Erebus;%24+python+nexora.py;NEXORA+OS+%E2%80%94+terminal+ready.)](https://github.com/Ovho57/Erebus)
+
+</div>
+
+This is a visual typing animation. Copy and run the real commands in the setup instructions below.
+
 ## Get started on Android
 
 ### 1. Install Termux
