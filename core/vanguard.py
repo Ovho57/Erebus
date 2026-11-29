@@ -249,6 +249,51 @@ def run(args: list[str]) -> None:
         _detail(tool, edition)
         return
 
+    # Read-only HTTP response-header check for the Termux edition.
+    if edition == "TERMUX" and tool.command == "curl":
+        if len(args) != 2:
+            print("Usage: vanguard curl URL")
+            print("Example: vanguard curl https://example.com")
+            print("This launcher performs a read-only HEAD request and displays response headers.")
+            return
+
+        url = args[1]
+        from urllib.parse import urlsplit
+        parsed = urlsplit(url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+            print("Invalid URL. Use a complete http:// or https:// URL without embedded credentials.")
+            return
+
+        executable = shutil.which("curl")
+        if not executable:
+            print("The curl utility is not installed.")
+            print("Install it in Termux with: go get curl")
+            return
+
+        print(f"VANGUARD HTTP HEADER CHECK  |  {parsed.hostname}")
+        print("-" * 58)
+        try:
+            result = subprocess.run(
+                [executable, "--head", "--location", "--max-redirs", "5",
+                 "--connect-timeout", "10", "--max-time", "20",
+                 "--silent", "--show-error", "--", url],
+                check=False,
+                timeout=22,
+                text=True,
+                capture_output=True,
+            )
+            if result.stdout:
+                print(result.stdout.rstrip())
+            if result.stderr:
+                print(result.stderr.rstrip())
+            if result.returncode:
+                print(f"HTTP header check finished with curl exit code {result.returncode}.")
+        except subprocess.TimeoutExpired:
+            print("HTTP header check timed out.")
+        except OSError as exc:
+            print(f"Could not start curl: {exc}")
+        return
+
     # Safe, read-only DNS lookup launcher for the Termux edition.
     if edition == "TERMUX" and tool.command == "dig":
         if len(args) not in (2, 3):
