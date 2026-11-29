@@ -5,8 +5,7 @@ import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.re
 from pathlib import Path
 from datetime import datetime
 from core.editor import edit_file
-from core.sentinel import run as sentinel_run
-from core.vanguard import run as vanguard_run
+from core.network import run_wifi, run_net, run_router
 from core.smart_terminal import configure as configure_smart_terminal, command_suggestion, save_history, show_history
 
 VERSION = "0.5.0"
@@ -162,13 +161,10 @@ def help_text():
         ("", "go info PACKAGE", "Show package details"),
         ("", "go update", "Update package lists and installed packages"),
         ("", "go remove PACKAGE", "Remove an installed package"),
-        ("SECURITY", "sentinel status", "Show local security status"),
-        ("", "sentinel audit", "Inventory workspace files"),
-        ("", "sentinel integrity init/check", "Create or verify a SHA-256 baseline"),
-        ("VANGUARD", "vanguard help", "List Red Team tools and platform availability"),
-        ("", "vanguard TOOL help", "Show detailed tool information and usage"),
-        ("NETWORK", "ip", "Show network address information"),
-        ("", "nmap [options] TARGET", "Run Nmap on systems you are authorised to test"),
+        ("NETWORK", "wifi help", "Show Wi-Fi information and visible neighbour devices"),
+        ("", "net help", "Show network diagnostics commands"),
+        ("", "router help", "Show router gateway information"),
+        ("", "ip", "Show network address information"),
         ("", "ping HOST", "Check HTTPS connectivity (TCP 443)"),
         ("", "nslookup HOST", "Look up a hostname"),
         ("", "curl URL", "Display a web response"),
@@ -448,10 +444,12 @@ def cmd_run(argv):
         elif cmd == "edit":
             if len(a) != 1: raise ValueError("Usage: edit FILENAME")
             edit_file(safe_path(a[0]))
-        elif cmd == "sentinel":
-            sentinel_run(a, HOME)
-        elif cmd == "vanguard":
-            vanguard_run(a)
+        elif cmd == "wifi":
+            run_wifi(a)
+        elif cmd == "net":
+            run_net(a)
+        elif cmd == "router":
+            run_router(a)
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "neofetch": neofetch()
         elif cmd == "nexora":
@@ -600,15 +598,6 @@ def cmd_run(argv):
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go remove: invalid package name")
                 run_pkg(["uninstall", package])
             else: raise ValueError("Usage: go get languages|PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
-        elif cmd == "nmap":
-            if not shutil.which("nmap"):
-                raise ValueError("Nmap is not installed. Run: go get nmap")
-            if not a:
-                print("Usage: nmap [options] TARGET")
-                print("Only scan devices and networks you own or have permission to test.")
-            else:
-                print("Reminder: only scan devices and networks you own or have permission to test.")
-                subprocess.run(["nmap", *a], check=False)
         elif cmd == "ip":
             print("Hostname:",socket.gethostname())
             try: print("Addresses:",", ".join(sorted({x[4][0] for x in socket.getaddrinfo(socket.gethostname(),None)})))
@@ -677,7 +666,7 @@ def main():
         "mkdir", "touch", "cat", "cp", "mv", "rm", "rmdir", "tree", "find", "stat",
         "echo", "grep", "head", "tail", "wc", "sort", "whoami", "hostname", "uname",
         "sysinfo", "date", "uptime", "df", "du", "free", "ps", "env", "go", "new",
-        "run", "edit", "sentinel", "vanguard", "ip", "nmap", "ping", "nslookup",
+        "run", "edit", "wifi", "net", "router", "ip", "ping", "nslookup",
         "curl", "wget", "su", "passwd", "neofetch", "nexora", "version", "color", "clear",
     ])
     if not smart_ready:
