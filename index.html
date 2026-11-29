@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;background:#090909;color:var(--fg);font:15px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;min-height:100vh}
 main{max-width:1000px;margin:0 auto;padding:22px 20px 48px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292929;padding:0 0 12px;margin-bottom:18px;color:var(--muted);font-size:12px}.brand{color:var(--accent);letter-spacing:.12em}
 #terminal{min-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}.welcome{color:var(--muted);margin-bottom:18px}.identity{display:flex;flex-direction:column;align-items:flex-start;margin:10px 0 24px}.nexora-mark{width:min(270px,72vw);height:auto;display:block;overflow:visible}.identity-name{font-size:clamp(25px,6vw,42px);letter-spacing:.22em;color:#d6d6d6;margin-top:5px}.identity-sub{font-size:11px;letter-spacing:.18em;color:var(--muted);margin-top:2px}
-.line{margin:3px 0}.prompt{color:var(--fg)}.host{color:var(--accent)}.arrow{color:var(--accent);margin-right:10px}.output{color:var(--fg)}.muted{color:var(--muted)}.good{color:var(--green)}.error{color:#d98282}
+.command-block{margin:16px 0 20px}.command-line{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;min-height:24px}.result{margin:7px 0 0 15px;padding:2px 0 2px 13px;border-left:1px solid #30343a;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.line{margin:2px 0}.prompt{color:var(--fg)}.host{color:var(--accent)}.output{color:var(--fg)}.muted{color:var(--muted)}.good{color:var(--green)}.error{color:#e18a8a}
 form{display:flex;align-items:baseline;gap:0;margin-top:4px}label{white-space:nowrap}.input-arrow{color:var(--accent);margin-right:10px}input{background:transparent;border:0;outline:0;color:var(--fg);font:inherit;min-width:0;flex:1;caret-color:var(--accent)}
 footer{margin-top:32px;border-top:1px solid #292929;padding-top:10px;color:#666;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 body.green{--fg:#63c879;--muted:#4d9d5d;--accent:#63c879}
@@ -21,9 +21,9 @@ body.green{--fg:#63c879;--muted:#4d9d5d;--accent:#63c879}
 <div class="identity" aria-label="NEXORA logo">
 <svg class="nexora-mark" viewBox="0 0 300 250" role="img" aria-label="Angular N with a blue curved arrow descending beneath it">
 <defs><linearGradient id="nblue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9bcaff"/><stop offset="1" stop-color="#438bd7"/></linearGradient></defs>
-<path d="M48 188 V48 L146 156 V48 H190 V188 L92 80 V188 Z" fill="none" stroke="#d7dce3" stroke-width="13" stroke-linejoin="miter"/>
-<path d="M203 34 C258 50 276 100 266 148 C258 188 228 211 178 220" fill="none" stroke="url(#nblue)" stroke-width="8" stroke-linecap="round"/>
-<path d="M178 220 L197 199 M178 220 L204 224" fill="none" stroke="url(#nblue)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M42 190 V42 H88 L212 151 V42 H258 V190 H212 L88 81 V190 Z" fill="#d7dce3"/>
+<path d="M225 25 C278 45 294 91 288 139 C282 185 247 220 178 232" fill="none" stroke="url(#nblue)" stroke-width="9" stroke-linecap="round"/>
+<path d="M178 232 L198 207 M178 232 L208 235" fill="none" stroke="url(#nblue)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 <div class="identity-name">NEXORA</div><div class="identity-sub">A LINUX-INSPIRED SYSTEM</div></div>
 <div class="muted">This is a browser-based command simulator, not a real operating system.</div>
@@ -42,10 +42,11 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(fs))}catch{}};
 const path=()=>'/'+cwd.join('/');
 const get=(parts)=>parts.reduce((node,p)=>node&&node.type==='dir'?node.children[p]:null,fs);
 const resolve=(p)=>{let a=p.startsWith('/')?[]:[...cwd];for(const bit of p.split('/')){if(!bit||bit==='.')continue;if(bit==='..')a.pop();else a.push(bit)}return a};
-function print(text='',cls='output'){const d=document.createElement('div');d.className='line '+cls;d.textContent=text;historyEl.append(d);$('#terminal').scrollTop=$('#terminal').scrollHeight}
+let activeBlock=null;
+function print(text='',cls='output'){const d=document.createElement('div');d.className='line '+cls;d.textContent=text;(activeBlock||historyEl).append(d);$('#terminal').scrollTop=$('#terminal').scrollHeight}
 function prompt(){promptLabel.innerHTML='<span class="prompt">user@</span><span class="host">nexora</span><span class="prompt"> '+(cwd.length? '~'+(cwd.length>2?'/'+cwd.slice(2).join('/'):''):'/')+'</span>'}
 function help(){print('Available commands:');print('  help       Show this help');print('  clear      Clear the terminal');print('  nexora     Show NEXORA logo and version');print('  version    Show version');print('  sysinfo    Show preview system information');print('  whoami     Show current user');print('  hostname   Show host name');print('  date       Show local date and time');print('  uptime     Show preview session uptime');print('  pwd        Print working directory');print('  ls         List directory contents');print('  cd [dir]   Change directory');print('  mkdir dir  Create a directory');print('  touch file Create an empty file');print('  echo text  Print text');print('  cat file   Display a text file');print('  color b    Change terminal text to green');print('  color default  Restore terminal colours');print('');print('Note: this preview uses a virtual filesystem. It cannot run host commands or programs.')}
-function run(raw){const trimmed=raw.trim();if(!trimmed)return;history.push(raw);histIndex=history.length;print('user@nexora '+path(),'muted');print('╰─> '+raw,'host');const parts=trimmed.match(/"(?:[^"]*)"|'(?:[^']*)'|\S+/g)||[];const args=parts.map(x=>x.replace(/^["']|["']$/g,''));const cmd=args.shift();const arg=args.join(' ');
+function run(raw){const trimmed=raw.trim();if(!trimmed)return;history.push(raw);histIndex=history.length;const block=document.createElement('div');block.className='command-block';historyEl.append(block);activeBlock=block;const commandLine=document.createElement('div');commandLine.className='command-line';const safe=document.createElement('span');safe.textContent=raw;commandLine.innerHTML='<span class="prompt">user@</span><span class="host">nexora</span><span class="muted">'+path()+'</span><span class="host">╰─&gt;</span>';commandLine.append(safe);block.append(commandLine);const result=document.createElement('div');result.className='result';block.append(result);activeBlock=result;const parts=trimmed.match(/"(?:[^"]*)"|'(?:[^']*)'|\S+/g)||[];const args=parts.map(x=>x.replace(/^["']|["']$/g,''));const cmd=args.shift();const arg=args.join(' ');
 switch(cmd){
 case'help':help();break;case'clear':historyEl.innerHTML='';break;case'version':print('NEXORA OS preview v0.1.0');break;
 case'nexora':print('NEXORA OS v0.1.0 · Codename: First Light','host');print('A Linux-inspired environment, built step by step.');break;
@@ -60,7 +61,7 @@ case'cat':{if(!args[0]){print('cat: missing file operand','error');break}const n
 case'color':if(args[0]==='b'){document.body.classList.add('green');print('Terminal colour changed to green.','good')}else if(args[0]==='default'){document.body.classList.remove('green');print('Terminal colours restored.','good')}else print('Usage: color b | color default','error');break;
 default:print(cmd+': command not found. Type help for available commands.','error');
 }}
-form.addEventListener('submit',e=>{e.preventDefault();run(input.value);input.value='';input.focus()});
+form.addEventListener('submit',e=>{e.preventDefault();run(input.value);input.value='';activeBlock=null;input.focus()});
 input.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();if(histIndex>0)input.value=history[--histIndex]}if(e.key==='ArrowDown'){e.preventDefault();if(histIndex<history.length)input.value=history[++histIndex]||''}});
 document.addEventListener('click',e=>{if(!getSelection().toString())input.focus()});prompt();
 })();
