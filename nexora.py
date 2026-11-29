@@ -5,16 +5,15 @@ import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.re
 from pathlib import Path
 from datetime import datetime
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 HOME = Path.home() / "nexora-home"
 HOME.mkdir(parents=True, exist_ok=True)
 cwd = HOME
 started = time.monotonic()
 GREEN = False
+ROOT_MODE = False
 USERNAME = "user"
 AUTH_FILE = HOME / ".nexora_account.json"
-USERNAME = 'user'
-AUTH_FILE = HOME / '.nexora_account.json'
 
 def paint(s, code):
     if not sys.stdout.isatty():
@@ -23,10 +22,11 @@ def paint(s, code):
     return f"\033[{code}m{s}\033[{reset}m"
 
 def prompt():
+    identity = 'root' if ROOT_MODE else USERNAME
     try: shown = "~" + str(cwd.relative_to(HOME))
     except ValueError: shown = "~"
     shown = shown.rstrip("/") or "~"
-    return f"{USERNAME}@{paint('nexora', '94' if not GREEN else '92')} {shown}\n{paint('╰─>', '94' if not GREEN else '92')} "
+    return f"{identity}@{paint('nexora', '94' if not GREEN else '92')} {shown}\n{paint('╰─>', '94' if not GREEN else '92')} "
 
 def safe_path(raw):
     p = Path(raw).expanduser()
@@ -122,13 +122,21 @@ def help_text():
         ("", "date / uptime", "Show date or session uptime"),
         ("", "df / du", "Show disk usage"),
         ("", "free / ps / env", "Memory, processes, environment"),
-        ("NETWORK", "go get PACKAGE", "Install a Termux package (password required)"),
+        ("PACKAGES", "go get PACKAGE", "Install a package"),
+        ("", "go list", "List installed packages"),
+        ("", "go search NAME", "Search available packages"),
+        ("", "go info PACKAGE", "Show package details"),
+        ("", "go update", "Update package lists and installed packages"),
+        ("", "go remove PACKAGE", "Remove an installed package"),
+        ("NETWORK", "ip", "Show network address information"),
         ("", "nmap [options] TARGET", "Run Nmap on systems you are authorised to test"),
         ("", "ip", "Show network address information"),
         ("", "ping HOST", "Check HTTPS connectivity (TCP 443)"),
         ("", "nslookup HOST", "Look up a hostname"),
         ("", "curl URL", "Display a web response"),
         ("", "wget URL", "Download into workspace"),
+        ("ACCESS", "su", "Enter NEXORA root mode (password required)"),
+        ("", "passwd USERNAME", "Change a NEXORA password (root only)"),
         ("NEXORA", "neofetch", "Show NEXORA system summary in logo layout"),
         ("", "nexora", "Show NEXORA banner"),
         ("", "version", "Show version"),
@@ -197,68 +205,65 @@ def setup_or_load_account():
     print("Account created. Password stored as a salted hash.")
     return account
 
-def require_download_password(account):
-    entered = getpass.getpass("NEXORA password required to download: ")
-    salt = bytes.fromhex(account["salt"])
-    if not secrets.compare_digest(password_hash(entered, salt), account["password_hash"]):
-        print("Access denied. Download cancelled.")
-        return False
-    return True
-
-def password_hash(password, salt):
-    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 300000).hex()
-
-def setup_or_load_account():
-    global USERNAME
-    if AUTH_FILE.exists():
-        try:
-            account = json.loads(AUTH_FILE.read_text())
-            USERNAME = account["username"]
-            return account
-        except (OSError, ValueError, KeyError):
-            print("Account file is damaged. Cannot continue safely.")
-            raise SystemExit(1)
-    print("\nFirst launch: create your NEXORA account.")
-    while True:
-        username = input("Choose username: ").strip()
-        if username and len(username) <= 32 and all(ch.isalnum() or ch in "_-" for ch in username):
-            break
-        print("Use 1-32 letters, numbers, underscores or hyphens.")
-    while True:
-        password = getpass.getpass("Create password (8+ characters): ")
-        if len(password) < 8:
-            print("Password must be at least 8 characters.")
-            continue
-        confirm = getpass.getpass("Confirm password: ")
-        if password != confirm:
-            print("Passwords do not match. Try again.")
-            continue
-        break
-    salt = secrets.token_bytes(16)
-    account = {"username": username, "salt": salt.hex(), "password_hash": password_hash(password, salt)}
-    AUTH_FILE.write_text(json.dumps(account))
+def verify_password(account, prompt_text="NEXORA password: "):
+    entered = getpass.getpass(prompt_text)
     try:
-        AUTH_FILE.chmod(0o600)
-    except OSError:
-        pass
-    USERNAME = username
-    print("Account created. Password stored as a salted hash.")
-    return account
+        salt = bytes.fromhex(account["salt"])
+        return secrets.compare_digest(password_hash(entered, salt), account["password_hash"])
+    except (KeyError, ValueError, TypeError):
+        return False
 
 def require_download_password(account):
-    entered = getpass.getpass("NEXORA password required to download: ")
-    salt = bytes.fromhex(account["salt"])
-    if not secrets.compare_digest(password_hash(entered, salt), account["password_hash"]):
-        print("Access denied. Download cancelled.")
+    if not verify_password(account, "NEXORA password required: "):
+        print("Access denied. Operation cancelled.")
         return False
     return True
+
+def run_pkg(args):
+    if not shutil.which("pkg"):
+        raise ValueError("Package manager commands are available in Termux only.")
+    result = subprocess.run(["pkg", *args], check=False)
+    if result.returncode:
+        print(f"Package manager exited with code {result.returncode}.")
 
 def cmd_run(argv):
-    global cwd, GREEN
+    global cwd, GREEN, ROOT_MODE
     if not argv: return
     cmd, *a = argv
     try:
-        if cmd in ("exit","quit"): raise SystemExit
+        if cmd in ("exit","quit"):
+            if ROOT_MODE:
+                ROOT_MODE = False
+                print("Returned to regular user.")
+                return
+            raise SystemExit
+        elif cmd == "su":
+            if ROOT_MODE: print("Already in NEXORA root mode.")
+            elif verify_password(ACCOUNT, "Password to enter NEXORA root: "):
+                ROOT_MODE = True
+                print("Entered NEXORA root mode. This is not Android root access.")
+            else: print("Authentication failed.")
+        elif cmd == "passwd":
+            if not ROOT_MODE: raise ValueError("passwd: root access required (use su).")
+            target = a[0] if a else USERNAME
+            if target != USERNAME: raise ValueError("Only the current NEXORA account exists in this version.")
+            while True:
+                new_password = getpass.getpass("New password (8+ characters): ")
+                if len(new_password) < 8:
+                    print("Password must be at least 8 characters.")
+                    continue
+                confirm = getpass.getpass("Confirm new password: ")
+                if new_password != confirm:
+                    print("Passwords do not match. Try again.")
+                    continue
+                break
+            salt = secrets.token_bytes(16)
+            ACCOUNT["salt"] = salt.hex()
+            ACCOUNT["password_hash"] = password_hash(new_password, salt)
+            AUTH_FILE.write_text(json.dumps(ACCOUNT))
+            try: AUTH_FILE.chmod(0o600)
+            except OSError: pass
+            print(f"Password updated for {target}.")
         elif cmd == "help": help_text()
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "neofetch": neofetch()
@@ -373,21 +378,26 @@ def cmd_run(argv):
                         except OSError: pass
             except OSError: print(f"{os.getpid()}  nexora")
         elif cmd == "go":
-            if len(a) != 2 or a[0] != "get":
-                raise ValueError("go: usage: go get PACKAGE")
-            package = a[1].lower()
-            if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package):
-                raise ValueError("go get: invalid package name")
-            if not shutil.which("pkg"):
-                raise ValueError("go get works in Termux only (pkg was not found).")
-            if not require_download_password(ACCOUNT):
-                return
-            print(f"Installing {package} with the Termux package manager...")
-            result = subprocess.run(["pkg", "install", package], check=False)
-            if result.returncode == 0:
-                print(f"Installed: {package}")
-            else:
-                print(f"Installation failed (exit code {result.returncode}).")
+            if not a: raise ValueError("Usage: go get|list|search|info|update|remove")
+            action = a[0].lower()
+            if action == "list" and len(a) == 1: run_pkg(["list-installed"])
+            elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
+            elif action == "info" and len(a) == 2: run_pkg(["show", a[1]])
+            elif action == "get" and len(a) == 2:
+                package = a[1].lower()
+                if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go get: invalid package name")
+                if not require_download_password(ACCOUNT): return
+                run_pkg(["install", package])
+            elif action == "update" and len(a) == 1:
+                if not ROOT_MODE: raise ValueError("go update: root mode required (use su).")
+                run_pkg(["update"])
+                run_pkg(["upgrade"])
+            elif action == "remove" and len(a) == 2:
+                if not ROOT_MODE: raise ValueError("go remove: root mode required (use su).")
+                package = a[1].lower()
+                if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go remove: invalid package name")
+                run_pkg(["uninstall", package])
+            else: raise ValueError("Usage: go get PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
         elif cmd == "nmap":
             if not shutil.which("nmap"):
                 raise ValueError("Nmap is not installed. Run: go get nmap")
