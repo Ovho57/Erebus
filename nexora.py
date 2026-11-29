@@ -7,6 +7,7 @@ from datetime import datetime
 from core.editor import edit_file
 from core.sentinel import run as sentinel_run
 from core.vanguard import run as vanguard_run
+from core.smart_terminal import configure as configure_smart_terminal, command_suggestion, save_history, show_history
 
 VERSION = "0.5.0"
 HOME = Path.home() / "nexora-home"
@@ -145,6 +146,7 @@ def help_text():
         ("", "grep PATTERN FILE", "Search lines in a file"),
         ("", "head / tail FILE", "Show first or last 10 lines"),
         ("", "wc / sort FILE", "Count or sort lines"),
+        ("SMART TERMINAL", "history", "Show recent commands; use arrow keys to recall"),
         ("SYSTEM", "whoami / hostname", "Show user or device name"),
         ("", "uname / sysinfo", "Show system information"),
         ("", "date / uptime", "Show date or session uptime"),
@@ -436,6 +438,7 @@ def cmd_run(argv):
             except OSError: pass
             print(f"Password updated for {target}.")
         elif cmd == "help": help_text()
+        elif cmd == "history": show_history()
         elif cmd == "new":
             if len(a) != 2: raise ValueError("Usage: new LANGUAGE FILENAME")
             create_source_file(a[0], a[1])
@@ -647,7 +650,11 @@ def cmd_run(argv):
                 else:
                     editor_args.append(str(safe_path(item)))
             subprocess.run([executable, *editor_args], cwd=str(cwd), check=False)
-        else: print(f"{cmd}: command not found. Type help.")
+        else:
+            suggestion = command_suggestion(cmd)
+            print(f"{cmd}: command not found. Type help.")
+            if suggestion:
+                print(f"Did you mean: {suggestion}?")
     except PermissionError as e:
         blocked = str(e.filename or "")
         if "/Android/data" in blocked or "/Android/obb" in blocked:
@@ -665,6 +672,16 @@ def cmd_run(argv):
 def main():
     global ACCOUNT
     ACCOUNT = setup_or_load_account()
+    smart_ready = configure_smart_terminal(HOME / ".nexora_history", lambda: cwd, [
+        "help", "exit", "quit", "history", "ls", "phone", "home", "pwd", "cd",
+        "mkdir", "touch", "cat", "cp", "mv", "rm", "rmdir", "tree", "find", "stat",
+        "echo", "grep", "head", "tail", "wc", "sort", "whoami", "hostname", "uname",
+        "sysinfo", "date", "uptime", "df", "du", "free", "ps", "env", "go", "new",
+        "run", "edit", "sentinel", "vanguard", "ip", "nmap", "ping", "nslookup",
+        "curl", "wget", "su", "passwd", "neofetch", "nexora", "version", "color", "clear",
+    ])
+    if not smart_ready:
+        print("Smart completion unavailable on this Python build; command suggestions still work.")
     banner()
     print("Termux edition")
     print(f"Workspace: {HOME}")
@@ -674,7 +691,10 @@ def main():
         except (EOFError, KeyboardInterrupt):
             print("\nUse 'exit' to close NEXORA."); continue
         try: cmd_run(shlex.split(line))
-        except SystemExit: print("NEXORA session closed."); break
+        except SystemExit:
+            save_history()
+            print("NEXORA session closed.")
+            break
         except ValueError as e: print("NEXORA:",e)
 
 if __name__=="__main__": main()
