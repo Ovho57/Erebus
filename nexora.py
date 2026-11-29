@@ -620,6 +620,17 @@ def cmd_run(argv):
                     dest=safe_path(name); dest.write_bytes(data); print(f"Saved {dest} ({len(data)} bytes)")
                 else:
                     print(f"HTTP {r.status} {r.reason}"); print(data.decode("utf-8",errors="replace")[:5000])
+        elif cmd in ("nano", "vim", "vi", "micro"):
+            executable = shutil.which(cmd)
+            if not executable:
+                raise ValueError(f"{cmd}: editor is not installed. Install it with: go get {cmd}")
+            editor_args = []
+            for item in a:
+                if item.startswith("-"):
+                    editor_args.append(item)
+                else:
+                    editor_args.append(str(safe_path(item)))
+            subprocess.run([executable, *editor_args], cwd=str(cwd), check=False)
         else: print(f"{cmd}: command not found. Type help.")
     except PermissionError as e:
         blocked = str(e.filename or "")
