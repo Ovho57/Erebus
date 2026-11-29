@@ -36,11 +36,11 @@ def _workspace_files(root: Path):
 
 def _heading(section: str) -> None:
     # Bright cyan is Sentinel's own identity colour; bold makes the title stand out.
-    print("\\033[1;96m")
+    print("\033[1;96m")
     print("  NEXORA SENTINEL")
     print("  ━━━━━━━━━━━━━━━━━━━━━━━━━")
     print(f"  {section}")
-    print("\\033[0m")
+    print("\033[0m")
 
 def status(workspace: Path) -> None:
     usage = shutil.disk_usage(workspace)
