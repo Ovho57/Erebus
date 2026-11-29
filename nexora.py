@@ -4,6 +4,7 @@ from __future__ import annotations
 import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.request, urllib.error, urllib.parse, hashlib, secrets, json, getpass
 from pathlib import Path
 from datetime import datetime
+from core.editor import edit_file
 
 VERSION = "0.5.0"
 HOME = Path.home() / "nexora-home"
@@ -151,6 +152,7 @@ def help_text():
         ("", "go get PACKAGE", "Install a Termux package"),
         ("", "new LANGUAGE NAME", "Create a file with the correct extension"),
         ("", "run FILE", "Run a supported source file"),
+        ("", "edit FILE", "Open the NEXORA terminal code editor"),
         ("", "go list", "List installed packages"),
         ("", "go search NAME", "Search available packages"),
         ("", "go info PACKAGE", "Show package details"),
@@ -433,6 +435,9 @@ def cmd_run(argv):
         elif cmd == "run":
             if len(a) != 1: raise ValueError("Usage: run FILENAME")
             run_source_file(a[0])
+        elif cmd == "edit":
+            if len(a) != 1: raise ValueError("Usage: edit FILENAME")
+            edit_file(safe_path(a[0]))
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "neofetch": neofetch()
         elif cmd == "nexora":
