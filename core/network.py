@@ -18,7 +18,7 @@ def _command(args, timeout=5):
 
 def _route():
     output = _command(["ip", "route", "show", "default"])
-    match = re.search(r"default via (\\S+)(?: dev (\\S+))?", output)
+    match = re.search(r"default via (\S+)(?: dev (\S+))?", output)
     return (match.group(1), match.group(2) or "unknown") if match else ("Unavailable", "unknown")
 
 
@@ -123,7 +123,7 @@ def run_wifi(args):
         if action in {"info", "dns"}:
             servers = _dns_servers()
             print("DNS SERVERS")
-            print("\\n".join("  " + item for item in servers) if servers else "  Unavailable")
+            print("\n".join("  " + item for item in servers) if servers else "  Unavailable")
         return
     if action == "devices":
         rows = _device_rows()
