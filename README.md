@@ -11,6 +11,8 @@ pkg update && pkg upgrade
 pkg install python git
 git clone https://github.com/Ovho57/Erebus.git
 cd Erebus
+termux-setup-storage
+# Allow Termux to access shared storage when Android asks
 python nexora.py
 ```
 
@@ -21,7 +23,7 @@ Extract it, enter the extracted folder, and run `python nexora.py`.
 
 ## Commands
 
-- Files: `ls pwd cd mkdir touch cat cp mv rm rmdir tree find stat`
+- Files: `phone home ls pwd cd mkdir touch cat cp mv rm rmdir tree find stat`
 - Text: `echo grep head tail wc sort`
 - System: `whoami hostname uname sysinfo date uptime df du free ps env`
 - Network: `ip ping nslookup curl wget`
@@ -29,7 +31,9 @@ Extract it, enter the extracted folder, and run `python nexora.py`.
 
 ## Important safety and platform notes
 
-- All file operations are restricted to `~/nexora-home`. NEXORA will not edit or delete files elsewhere in your Termux home.
+- File commands can access `~/nexora-home` and Android shared storage at `~/storage/shared` after you run `termux-setup-storage` and grant permission.
+- This exposes shared folders such as Downloads, Documents and Pictures, not other apps’ private data.
+- Deleting a file in phone shared storage requires typing `DELETE` at the confirmation prompt. `rm` still refuses directories.
 - `rm` refuses directories; use `rmdir` for empty directories.
 - `ping` currently checks TCP port 443 reachability; it is not an ICMP ping.
 - `ip` displays hostname/address information, not all Android network interfaces.
