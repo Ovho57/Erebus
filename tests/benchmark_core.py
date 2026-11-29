@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.engine import CommandEngine
+from core.parser import clear_parser_cache, parser_cache_info
 
 
 def main() -> None:
@@ -35,6 +36,7 @@ def main() -> None:
 
     engine.register("noop", noop_handler)
 
+    clear_parser_cache()
     tracemalloc.start()
     before_current, _ = tracemalloc.get_traced_memory()
     started = time.perf_counter()
@@ -55,7 +57,9 @@ def main() -> None:
     print(f"Elapsed:          {elapsed:.6f} seconds")
     print(f"Throughput:       {rate:,.0f} commands/second")
     print(f"Current memory Δ: {after_current - before_current:,} bytes")
+    cache = parser_cache_info()
     print(f"Peak traced:      {peak:,} bytes")
+    print(f"Parser cache:     {cache.hits:,} hits / {cache.misses:,} misses (max {cache.maxsize:,})")
 
 
 if __name__ == "__main__":
