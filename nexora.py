@@ -426,7 +426,13 @@ def cmd_run(argv):
             try: AUTH_FILE.chmod(0o600)
             except OSError: pass
             print(f"Password updated for {target}.")
-        elif cmd == "help": help_text()\n        elif cmd == "new":\n            if len(a) != 2: raise ValueError("Usage: new LANGUAGE FILENAME")\n            create_source_file(a[0], a[1])\n        elif cmd == "run":\n            if len(a) != 1: raise ValueError("Usage: run FILENAME")\n            run_source_file(a[0])
+        elif cmd == "help": help_text()
+        elif cmd == "new":
+            if len(a) != 2: raise ValueError("Usage: new LANGUAGE FILENAME")
+            create_source_file(a[0], a[1])
+        elif cmd == "run":
+            if len(a) != 1: raise ValueError("Usage: run FILENAME")
+            run_source_file(a[0])
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "neofetch": neofetch()
         elif cmd == "nexora":
@@ -556,7 +562,8 @@ def cmd_run(argv):
             if not a: raise ValueError("Usage: go get|list|search|info|update|remove")
             action = a[0].lower()
             if action == "get" and len(a) == 2 and a[1].lower() == "languages":
-                install_languages(ACCOUNT)\n            elif action == "list" and len(a) == 1: run_pkg(["list-installed"])
+                install_languages(ACCOUNT)
+            elif action == "list" and len(a) == 1: run_pkg(["list-installed"])
             elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
             elif action == "info" and len(a) == 2: run_pkg(["show", a[1]])
             elif action == "get" and len(a) == 2:
