@@ -130,7 +130,6 @@ def help_text():
         ("", "go remove PACKAGE", "Remove an installed package"),
         ("NETWORK", "ip", "Show network address information"),
         ("", "nmap [options] TARGET", "Run Nmap on systems you are authorised to test"),
-        ("", "ip", "Show network address information"),
         ("", "ping HOST", "Check HTTPS connectivity (TCP 443)"),
         ("", "nslookup HOST", "Look up a hostname"),
         ("", "curl URL", "Display a web response"),
@@ -283,7 +282,7 @@ def cmd_run(argv):
                     sys.stdout.flush()
                 print("NEXORA terminal restarted in " + ("green" if GREEN else "default") + " mode.")
         elif cmd == "pwd": print(cwd)
-        elif cmd == "whoami": print(os.getenv("USER", "user"))
+        elif cmd == "whoami": print("root" if ROOT_MODE else USERNAME)
         elif cmd == "hostname": print(socket.gethostname())
         elif cmd == "date": print(datetime.now().astimezone().strftime("%a %b %d %H:%M:%S %Z %Y"))
         elif cmd == "uptime": print(f"NEXORA session uptime: {int(time.monotonic()-started)} seconds")
