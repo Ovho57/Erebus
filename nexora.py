@@ -6,6 +6,7 @@ from pathlib import Path
 from datetime import datetime
 from core.editor import edit_file
 from core.sentinel import run as sentinel_run
+from core.vanguard import run as vanguard_run
 
 VERSION = "0.5.0"
 HOME = Path.home() / "nexora-home"
@@ -162,6 +163,8 @@ def help_text():
         ("SECURITY", "sentinel status", "Show local security status"),
         ("", "sentinel audit", "Inventory workspace files"),
         ("", "sentinel integrity init/check", "Create or verify a SHA-256 baseline"),
+        ("VANGUARD", "vanguard help", "List Red Team tools and platform availability"),
+        ("", "vanguard TOOL help", "Show detailed tool information and usage"),
         ("NETWORK", "ip", "Show network address information"),
         ("", "nmap [options] TARGET", "Run Nmap on systems you are authorised to test"),
         ("", "ping HOST", "Check HTTPS connectivity (TCP 443)"),
@@ -444,6 +447,8 @@ def cmd_run(argv):
             edit_file(safe_path(a[0]))
         elif cmd == "sentinel":
             sentinel_run(a, HOME)
+        elif cmd == "vanguard":
+            vanguard_run(a)
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "neofetch": neofetch()
         elif cmd == "nexora":
