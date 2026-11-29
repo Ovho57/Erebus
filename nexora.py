@@ -386,7 +386,9 @@ def run_source_file(filename):
             subprocess.run(["java", "-cp", str(path.parent), path.stem], cwd=str(path.parent), check=False)
     else:
         subprocess.run(command, cwd=str(path.parent), check=False)
-\n\ndef cmd_run(argv):
+
+
+def cmd_run(argv):
     global cwd, GREEN, ROOT_MODE
     if not argv: return
     cmd, *a = argv
