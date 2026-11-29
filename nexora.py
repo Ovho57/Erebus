@@ -17,7 +17,10 @@ USERNAME = 'user'
 AUTH_FILE = HOME / '.nexora_account.json'
 
 def paint(s, code):
-    return f"\033[{code}m{s}\033[0m" if sys.stdout.isatty() else s
+    if not sys.stdout.isatty():
+        return s
+    reset = "32" if GREEN else "0"
+    return f"\033[{code}m{s}\033[{reset}m"
 
 def prompt():
     try: shown = "~" + str(cwd.relative_to(HOME))
@@ -213,11 +216,18 @@ def cmd_run(argv):
         elif cmd == "nexora":
             banner()
             print("A Linux-inspired user-space environment")
-        elif cmd == "clear": os.system("clear")
+        elif cmd == "clear":
+            os.system("clear")
         elif cmd == "color":
-            GREEN = bool(a and a[0] == "b")
-            if a and a[0] == "default": GREEN = False
-            print("Terminal colour updated.")
+            if not a or a[0] not in ("b", "default"):
+                print("Usage: color b | color default")
+            else:
+                GREEN = (a[0] == "b")
+                os.system("clear")
+                if sys.stdout.isatty():
+                    sys.stdout.write("\\033[32m" if GREEN else "\\033[0m")
+                    sys.stdout.flush()
+                print("NEXORA terminal restarted in " + ("green" if GREEN else "default") + " mode.")
         elif cmd == "pwd": print(cwd)
         elif cmd == "whoami": print(os.getenv("USER", "user"))
         elif cmd == "hostname": print(socket.gethostname())
