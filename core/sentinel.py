@@ -153,9 +153,79 @@ def audit(workspace: Path) -> None:
         print("WARN:", error)
     print("Note: these are inventory findings, not malware verdicts.")
 
+
+TOOL_CATALOG = [
+    ("FILE & SYSTEM SECURITY", [
+        ("File Integrity", "Detect files that have been modified, added, or removed."),
+        ("Permission Auditor", "Review accessible files for potentially risky permissions."),
+        ("File Scanner", "Find files by extension, type, and selected characteristics."),
+        ("Directory Auditor", "Inspect folders and their contents."),
+        ("System Information", "Display available operating-system and device information."),
+    ]),
+    ("PROCESS MONITORING", [
+        ("Process Viewer", "List processes visible to the current user."),
+        ("Resource Monitor", "Inspect available CPU and memory statistics."),
+        ("Process Watch", "Record and review changes in visible processes."),
+        ("Startup Auditor", "Review startup configuration locations that are accessible."),
+    ]),
+    ("NETWORK SECURITY", [
+        ("Network Inspector", "Display local network interfaces and IP configuration."),
+        ("Connection Monitor", "Inspect network connections visible to the device."),
+        ("DNS Inspector", "Review DNS lookup results."),
+        ("Network Inventory", "Inventory devices on networks you are authorised to assess."),
+        ("Traffic Analyzer", "Review permitted network traffic metadata."),
+    ]),
+    ("LOG ANALYSIS", [
+        ("Log Reader", "Read and filter logs that the user is permitted to access."),
+        ("Failed Login Monitor", "Find repeated authentication failures in available logs."),
+        ("Event Timeline", "Arrange recorded security events by time."),
+        ("Log Anomaly Detector", "Flag unusual log patterns for investigation."),
+    ]),
+    ("THREAT DETECTION", [
+        ("Hash Checker", "Calculate file hashes such as SHA-256."),
+        ("IOC Checker", "Compare indicators with trusted threat-intelligence sources."),
+        ("Suspicious File Detector", "Flag files for further defensive review."),
+        ("YARA Scanner", "Scan files using selected defensive YARA rules."),
+        ("Threat Report", "Summarise findings for an investigation."),
+    ]),
+    ("VULNERABILITY MANAGEMENT", [
+        ("Configuration Auditor", "Review selected security configuration settings."),
+        ("Dependency Checker", "Identify outdated project dependencies."),
+        ("CVE Lookup", "Look up publicly documented vulnerability information."),
+        ("Security Checklist", "Review basic system-hardening recommendations."),
+    ]),
+    ("INCIDENT RESPONSE", [
+        ("Incident Recorder", "Create and maintain incident records."),
+        ("Evidence Collector", "Collect authorised system information for review."),
+        ("Incident Timeline", "Build a timeline from recorded incident events."),
+        ("Quarantine Manager", "Isolate selected files with explicit confirmation."),
+        ("Report Generator", "Create readable incident reports."),
+    ]),
+    ("SECURITY INTELLIGENCE", [
+        ("IP Reputation", "Check IP addresses against trusted intelligence sources."),
+        ("Domain Reputation", "Review reputation information for domains."),
+        ("Hash Reputation", "Look up file hashes in trusted sources."),
+        ("Threat Feed Reader", "Read configured threat-intelligence feeds."),
+        ("MITRE ATT&CK Reference", "Browse documented techniques to understand defensive coverage."),
+    ]),
+]
+
+def tools_catalog() -> None:
+    _heading("BLUE TEAM TOOLBOX")
+    total = sum(len(items) for _, items in TOOL_CATALOG)
+    print(f"  {len(TOOL_CATALOG)} departments  |  {total} planned tools")
+    print("  Tool catalogue only — individual commands are coming later.")
+    for department, items in TOOL_CATALOG:
+        print()
+        print(f"  \033[1;96m[{department}]\033[0m")
+        for name, description in items:
+            print(f"    \033[1m{name}\033[0m")
+            print(f"      {description}")
+
 def run(args: list[str], workspace: Path) -> None:
     if not args or args[0] in ("help", "--help"):
         print("NEXORA SENTINEL — defensive workspace tools")
+        print("  sentinel tools              Show the complete Blue Team toolbox")
         print("  sentinel status             Show security environment")
         print("  sentinel audit              Inventory workspace files")
         print("  sentinel integrity init     Save SHA-256 file baseline")
@@ -163,6 +233,9 @@ def run(args: list[str], workspace: Path) -> None:
         print("All checks are local and limited to ~/nexora-home.")
         return
     action = args[0].lower()
+    if action == "tools" and len(args) == 1:
+        tools_catalog()
+        return
     if action == "status" and len(args) == 1:
         status(workspace)
     elif action == "audit" and len(args) == 1:
