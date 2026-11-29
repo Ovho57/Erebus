@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NEXORA OS terminal preview for Termux/Linux. Files are sandboxed in ~/nexora-home."""
 from __future__ import annotations
-import os, sys, shlex, shutil, socket, time, platform, urllib.request, urllib.error, urllib.parse, hashlib, secrets, json, getpass
+import os, sys, shlex, shutil, socket, time, platform, urllib.request, urllib.error, urllib.parse, hashlib, secrets, json, getpass, hashlib, secrets, json, getpass
 from pathlib import Path
 from datetime import datetime
 
@@ -11,6 +11,8 @@ HOME.mkdir(parents=True, exist_ok=True)
 cwd = HOME
 started = time.monotonic()
 GREEN = False
+USERNAME = "user"
+AUTH_FILE = HOME / ".nexora_account.json"
 USERNAME = 'user'
 AUTH_FILE = HOME / '.nexora_account.json'
 
@@ -103,6 +105,54 @@ def help_text():
     print(line)
     print("Workspace: ~/nexora-home  |  File access is sandboxed to this folder.")
     print("Note: 'ping' performs a TCP/443 check, not ICMP ping.")
+
+def password_hash(password, salt):
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 300000).hex()
+
+def setup_or_load_account():
+    global USERNAME
+    if AUTH_FILE.exists():
+        try:
+            account = json.loads(AUTH_FILE.read_text())
+            USERNAME = account["username"]
+            return account
+        except (OSError, ValueError, KeyError):
+            print("Account file is damaged. Cannot continue safely.")
+            raise SystemExit(1)
+    print("\nFirst launch: create your NEXORA account.")
+    while True:
+        username = input("Choose username: ").strip()
+        if username and len(username) <= 32 and all(ch.isalnum() or ch in "_-" for ch in username):
+            break
+        print("Use 1-32 letters, numbers, underscores or hyphens.")
+    while True:
+        password = getpass.getpass("Create password (8+ characters): ")
+        if len(password) < 8:
+            print("Password must be at least 8 characters.")
+            continue
+        confirm = getpass.getpass("Confirm password: ")
+        if password != confirm:
+            print("Passwords do not match. Try again.")
+            continue
+        break
+    salt = secrets.token_bytes(16)
+    account = {"username": username, "salt": salt.hex(), "password_hash": password_hash(password, salt)}
+    AUTH_FILE.write_text(json.dumps(account))
+    try:
+        AUTH_FILE.chmod(0o600)
+    except OSError:
+        pass
+    USERNAME = username
+    print("Account created. Password stored as a salted hash.")
+    return account
+
+def require_download_password(account):
+    entered = getpass.getpass("NEXORA password required to download: ")
+    salt = bytes.fromhex(account["salt"])
+    if not secrets.compare_digest(password_hash(entered, salt), account["password_hash"]):
+        print("Access denied. Download cancelled.")
+        return False
+    return True
 
 def password_hash(password, salt):
     return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 300000).hex()
