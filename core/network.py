@@ -86,11 +86,77 @@ def _device_rows():
     return sorted(rows.values(), key=lambda row: row[0])
 
 
+def _wifi_scan():
+    """Display nearby access points returned by Android through Termux:API."""
+    executable = shutil.which("termux-wifi-scaninfo")
+    if not executable:
+        print("Wi-Fi scanning needs Termux:API.")
+        print("Install the Termux:API Android app and run: pkg install termux-api")
+        return
+
+    try:
+        result = subprocess.run(
+            [executable], capture_output=True, text=True, timeout=15, check=False
+        )
+    except subprocess.TimeoutExpired:
+        print("Wi-Fi scan timed out. Try again in a moment.")
+        return
+    except OSError as exc:
+        print("Could not start the Wi-Fi scan:", exc)
+        return
+
+    output = result.stdout.strip()
+    if result.returncode != 0 or not output:
+        detail = result.stderr.strip() or output or "No response from Termux:API."
+        print("Wi-Fi scan unavailable:", detail)
+        print("Check that Termux:API is installed and Android permissions are granted.")
+        return
+
+    try:
+        networks = json.loads(output)
+    except ValueError:
+        print("Wi-Fi scan returned data in an unexpected format.")
+        return
+
+    if not isinstance(networks, list):
+        print("Wi-Fi scan returned an unexpected response.")
+        return
+    if not networks:
+        print("No access points returned.")
+        print("Enable Wi-Fi and Android Location, grant Termux:API location permission, then retry.")
+        return
+
+    networks.sort(
+        key=lambda item: item.get("rssi", -999) if isinstance(item, dict) else -999,
+        reverse=True,
+    )
+    print("NEXORA — NEARBY WI-FI NETWORKS")
+    print("-" * 76)
+    print(f"{'SSID':<28} {'SIGNAL':>8} {'FREQUENCY':>12}  SECURITY")
+    print("-" * 76)
+    for item in networks:
+        if not isinstance(item, dict):
+            continue
+        ssid = str(item.get("ssid") or "<hidden>")
+        if len(ssid) > 27:
+            ssid = ssid[:24] + "..."
+        rssi = item.get("rssi")
+        signal = f"{rssi} dBm" if isinstance(rssi, (int, float)) else "?"
+        frequency = item.get("frequency")
+        freq_text = f"{frequency} MHz" if frequency else "?"
+        security = str(item.get("capabilities") or "Unknown")
+        print(f"{ssid:<28} {signal:>8} {freq_text:>12}  {security}")
+    print("-" * 76)
+    print(f"Access points found: {len(networks)}")
+    print("Scan results are supplied by Android; hidden networks may not show their SSID.")
+
+
 def run_wifi(args):
     action = args[0].lower() if args else "help"
     if action == "help":
         print("NEXORA Wi-Fi commands")
         print("  wifi status          Show Wi-Fi and interface status")
+        print("  wifi scan             Scan nearby Wi-Fi access points")
         print("  wifi info            Show SSID, local IP, gateway and DNS")
         print("  wifi ip              Show local IPv4 addresses")
         print("  wifi gateway         Show the default router address")
@@ -98,6 +164,9 @@ def run_wifi(args):
         print("  wifi devices         Show devices already present in the neighbour cache")
         print("  wifi devices count   Count cached visible devices")
         print("Device visibility depends on Android, router settings and recent network traffic.")
+        return
+    if action == "scan":
+        _wifi_scan()
         return
     if action == "status":
         gateway, interface = _route()
@@ -141,7 +210,7 @@ def run_wifi(args):
         if not rows:
             print("No neighbour entries are cached, or Android restricts access.")
         return
-    raise ValueError("Usage: wifi help|status|info|ip|gateway|dns|devices [count]")
+    raise ValueError("Usage: wifi help|scan|status|info|ip|gateway|dns|devices [count]")
 
 
 def run_net(args):
