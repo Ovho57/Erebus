@@ -21,6 +21,7 @@ class Tool:
     windows_note: str
     usage: str
     safety: str
+    executable: Optional[str] = None
 
 
 TOOLS = [
@@ -30,7 +31,7 @@ TOOLS = [
          ("termux", "linux"), None, "metasploit-framework",
          "Use a supported Linux environment or authorised security VM; native Windows setup differs.",
          "Open its official documentation and use only isolated, intentionally vulnerable lab targets.",
-         "Do not test public or third-party systems without explicit written permission."),
+         "Do not test public or third-party systems without explicit written permission.", "msfconsole"),
     Tool("Nmap", "nmap", "RECONNAISSANCE",
          "Network discovery and service/version identification.",
          "Inventory hosts and services within an approved scope.",
@@ -58,14 +59,14 @@ TOOLS = [
          ("linux", "windows"), None, None,
          "Use the official desktop installer; requires a supported Java runtime.",
          "Launch Burp Suite and use its built-in browser against a local training application.",
-         "Keep proxy testing inside your own lab or explicitly authorised scope."),
+         "Keep proxy testing inside your own lab or explicitly authorised scope.", "burpsuite"),
     Tool("OWASP ZAP", "zaproxy", "WEB SECURITY",
          "Open-source web application security testing proxy.",
          "Perform manual review and controlled checks on test applications.",
          ("linux", "windows"), None, "zaproxy",
          "Use the official Windows download; desktop GUI support is required.",
          "Start ZAP and follow its Quick Start guide with a local test application.",
-         "Automated scans can affect availability; use only approved targets."),
+         "Automated scans can affect availability; use only approved targets.", "zaproxy"),
     Tool("Gobuster", "gobuster", "WEB SECURITY",
          "Content and resource discovery utility.",
          "Audit routes and content exposure on a web application you control.",
@@ -156,7 +157,7 @@ TOOLS = [
          ("linux", "windows"), None, None,
          "Use the official desktop distribution; requires a supported Java runtime.",
          "Launch Ghidra and consult its Help menu and bundled documentation.",
-         "Analyse software you own or are authorised to examine."),
+         "Analyse software you own or are authorised to examine.", "ghidra"),
     Tool("YARA", "yara", "MALWARE ANALYSIS",
          "Pattern-matching tool for classifying files with YARA rules.",
          "Identify known patterns in files during defensive analysis.",
@@ -191,7 +192,7 @@ TOOLS = [
          ("linux", "windows", "termux"), None, None,
          "Use the official browser-based version or self-hosted release.",
          "Open the CyberChef web application and select a recipe.",
-         "Do not paste secrets or personal data into public instances."),
+         "Do not paste secrets or personal data into public instances.", "cyberchef"),
 ]
 
 
@@ -216,7 +217,7 @@ def _heading(text: str) -> None:
 def _status(tool: Tool, current: str) -> str:
     if current not in tool.platforms:
         return "UNSUPPORTED"
-    return "INSTALLED" if shutil.which(tool.command) else "NOT INSTALLED"
+    return "INSTALLED" if shutil.which(tool.executable or tool.command) else "NOT INSTALLED"
 
 
 def _table(items: list[Tool], current: str) -> None:
