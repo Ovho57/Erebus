@@ -206,3 +206,22 @@ NEXORA is an early experimental project. Some commands depend on Termux, Android
 **NEXORA OS** · [GitHub repository](https://github.com/Ovho57/Erebus) · [Web preview](https://ovho57.github.io/Erebus/)
 
 </div>
+
+
+## NEXORA Sentinel — Blue Team
+
+Sentinel is the first defensive-security component for the Termux edition. It currently provides local workspace inventory and SHA-256 integrity checks.
+
+```text
+sentinel status
+sentinel audit
+sentinel integrity init
+sentinel integrity check
+```
+
+- `status` reports the local environment and baseline state.
+- `audit` inventories files, executable permissions, and large files.
+- `integrity init` saves a local SHA-256 baseline for the NEXORA workspace.
+- `integrity check` reports files that changed, appeared, or disappeared since the baseline.
+
+Sentinel is read-only apart from creating or replacing its own baseline file. It is limited to `~/nexora-home`; it does not scan Android private app data, inspect other users' devices, or declare files malicious. Review reported differences before deciding whether they are expected.
