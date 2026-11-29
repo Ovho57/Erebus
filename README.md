@@ -19,6 +19,8 @@
 
 ---
 
+<a id="what-is-nexora"></a>
+![ABOUT](https://img.shields.io/badge/01-ABOUT-00BFFF?style=for-the-badge&labelColor=10212B)
 ## What is NEXORA?
 
 NEXORA is an experimental, Linux-inspired terminal environment. The current mobile edition runs as a Python program inside **Termux**. It brings familiar terminal commands, a NEXORA prompt, a private workspace, and optional access to Android's shared files.
@@ -27,6 +29,7 @@ The long-term goal is to grow NEXORA into a more complete desktop environment an
 
 > **Important:** NEXORA is not currently a bootable operating system, does not replace Android, and does not provide Android root access.
 
+![FEATURES](https://img.shields.io/badge/02-FEATURES-39D98A?style=for-the-badge&labelColor=10212B)
 ## Features
 
 | Feature | What it offers |
@@ -40,6 +43,7 @@ The long-term goal is to grow NEXORA into a more complete desktop environment an
 | Package shortcuts | Use `go get` to install Termux packages |
 | Custom terminal | NEXORA banner, help screen and terminal colours |
 
+![ANDROID SETUP](https://img.shields.io/badge/03-ANDROID%20SETUP-FFD166?style=for-the-badge&labelColor=10212B)
 ## Get started on Android
 
 ### 1. Install Termux
@@ -91,6 +95,7 @@ Watch the commands being typed into the NEXORA-style terminal, followed by the s
 
 This is an animated terminal demonstration, not a recording of a real device. Follow the commands above on your own device.
 
+![PHONE STORAGE](https://img.shields.io/badge/04-PHONE%20STORAGE-7C9CFF?style=for-the-badge&labelColor=10212B)
 ## Browse your phone
 
 Inside NEXORA:
@@ -121,6 +126,7 @@ Use `home` to return to NEXORA's own workspace.
 - Deleting a file in shared phone storage requires typing `DELETE` to confirm.
 - `rm` refuses directories; `rmdir` only removes empty directories.
 
+![COMMANDS](https://img.shields.io/badge/05-COMMANDS-C084FC?style=for-the-badge&labelColor=10212B)
 ## Command quick reference
 
 | Area | Commands |
@@ -147,6 +153,7 @@ color b               # Switch terminal text to green
 color default         # Restore default terminal colours
 ```
 
+![PLATFORMS](https://img.shields.io/badge/06-PLATFORMS-00C9A7?style=for-the-badge&labelColor=10212B)
 ## Platforms
 
 | Edition | Current state |
@@ -159,6 +166,7 @@ color default         # Restore default terminal colours
 The web preview and Termux edition are separate programs. The browser preview does not execute arbitrary Android or Linux commands on your device.
 
 
+![TOOLCHAINS](https://img.shields.io/badge/07-TOOLCHAINS-FF9F43?style=for-the-badge&labelColor=10212B)
 ## Language toolchains
 
 In the Termux edition, use:
@@ -185,6 +193,7 @@ run hello.py
 
 The relevant compiler/interpreter must be installed first. HTML files should be opened in a web browser. Toolchain package names and availability can vary with the installed Termux repository.
 
+![PROJECT STRUCTURE](https://img.shields.io/badge/08-PROJECT%20STRUCTURE-5DADEC?style=for-the-badge&labelColor=10212B)
 ## Project structure
 
 ```text
@@ -197,6 +206,7 @@ Erebus/
 └── README.md             # Project guide
 ```
 
+![DEVELOPMENT](https://img.shields.io/badge/09-DEVELOPMENT-39D98A?style=for-the-badge&labelColor=10212B)
 ## Development
 
 The command engine is being developed separately from the existing Termux command implementation. This lets us migrate commands gradually instead of replacing the working terminal all at once.
@@ -209,6 +219,7 @@ Run the current core tests from the repository root:
 python -m unittest discover -s tests -v
 ```
 
+![PROJECT STATUS](https://img.shields.io/badge/10-PROJECT%20STATUS-FFD166?style=for-the-badge&labelColor=10212B)
 ## Project status
 
 NEXORA is an early experimental project. Some commands depend on Termux, Android permissions, network access or the device's available system information. Features are added and tested incrementally.
@@ -225,6 +236,7 @@ NEXORA is an early experimental project. Some commands depend on Termux, Android
 
 </div>
 
+![NETWORK](https://img.shields.io/badge/11-NETWORK-00BFFF?style=for-the-badge&labelColor=10212B)
 ## Wi-Fi and network commands
 
 The Termux edition includes local network diagnostics:
