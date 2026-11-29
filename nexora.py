@@ -2,6 +2,7 @@
 """NEXORA OS terminal preview for Termux/Linux. Files are sandboxed in ~/nexora-home."""
 from __future__ import annotations
 import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.request, urllib.error, urllib.parse, hashlib, secrets, json, getpass
+from module_manager import install_module, list_modules, remove_module, launch_module
 from pathlib import Path
 from datetime import datetime
 
@@ -122,7 +123,8 @@ def help_text():
         ("", "date / uptime", "Show date or session uptime"),
         ("", "df / du", "Show disk usage"),
         ("", "free / ps / env", "Memory, processes, environment"),
-        ("PACKAGES", "go get PACKAGE", "Install a package"),
+        ("PACKAGES", "go get PACKAGE", "Install a Termux package or NEXORA module"),
+        ("", "go modules", "List installed NEXORA modules"),
         ("", "go list", "List installed packages"),
         ("", "go search NAME", "Search available packages"),
         ("", "go info PACKAGE", "Show package details"),
@@ -137,6 +139,7 @@ def help_text():
         ("ACCESS", "su", "Enter NEXORA root mode (password required)"),
         ("", "passwd USERNAME", "Change a NEXORA password (root only)"),
         ("NEXORA", "neofetch", "Show NEXORA system summary in logo layout"),
+        ("", "jarvis", "Launch the installed JARVIS Copilot module"),
         ("", "nexora", "Show NEXORA banner"),
         ("", "version", "Show version"),
         ("", "color b", "Switch terminal text to green"),
@@ -382,11 +385,18 @@ def cmd_run(argv):
             if action == "list" and len(a) == 1: run_pkg(["list-installed"])
             elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
             elif action == "info" and len(a) == 2: run_pkg(["show", a[1]])
+            elif action == "modules" and len(a) == 1:
+                installed = list_modules(HOME)
+                print("Installed NEXORA modules:" if installed else "No NEXORA modules installed.")
+                for name in installed: print("  " + name)
             elif action == "get" and len(a) == 2:
                 package = a[1].lower()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go get: invalid package name")
                 if not require_download_password(ACCOUNT): return
-                run_pkg(["install", package])
+                if package == "copilot":
+                    install_module(package, Path(__file__).resolve().parent, HOME)
+                else:
+                    run_pkg(["install", package])
             elif action == "update" and len(a) == 1:
                 if not ROOT_MODE: raise ValueError("go update: root mode required (use su).")
                 run_pkg(["update"])
@@ -397,6 +407,9 @@ def cmd_run(argv):
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go remove: invalid package name")
                 run_pkg(["uninstall", package])
             else: raise ValueError("Usage: go get PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
+        elif cmd == "jarvis":
+            if not launch_module("copilot", HOME):
+                print("JARVIS is not installed. Run: go get copilot")
         elif cmd == "nmap":
             if not shutil.which("nmap"):
                 raise ValueError("Nmap is not installed. Run: go get nmap")
