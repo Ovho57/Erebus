@@ -23,11 +23,23 @@ def paint(s, code):
     return f"\033[{code}m{s}\033[{reset}m"
 
 def prompt():
-    identity = 'root' if ROOT_MODE else USERNAME
-    try: shown = "~" + str(cwd.relative_to(HOME))
-    except ValueError: shown = "~"
-    shown = shown.rstrip("/") or "~"
-    return f"{identity}@{paint('nexora', '94' if not GREEN else '92')} {shown}\n{paint('╰─>', '94' if not GREEN else '92')} "
+    identity = "root" if ROOT_MODE else USERNAME
+    current = cwd.resolve()
+    phone_root = PHONE_STORAGE.resolve()
+    home_root = HOME.resolve()
+
+    if current == phone_root or phone_root in current.parents:
+        relative = current.relative_to(phone_root)
+        shown = "/" + relative.as_posix() if relative.parts else "/"
+    elif current == home_root or home_root in current.parents:
+        relative = current.relative_to(home_root)
+        shown = "/home" + ("/" + relative.as_posix() if relative.parts else "")
+    else:
+        shown = "/"
+
+    host = paint("nexora", "94" if not GREEN else "92")
+    arrow = paint("╰─>", "94" if not GREEN else "92")
+    return f"{identity} @{host}{shown}\n{arrow} "
 
 def safe_path(raw):
     p = Path(raw).expanduser()
