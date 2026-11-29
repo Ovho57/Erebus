@@ -404,7 +404,7 @@ def cmd_run(argv):
                         except OSError: pass
             except OSError: print(f"{os.getpid()}  nexora")
         elif cmd == "go":
-            if not a: raise ValueError("Usage: go get|list|modules|search|info|update|remove")
+            if not a: raise ValueError("Usage: go get|list|search|info|update|remove")
             action = a[0].lower()
             if action == "list" and len(a) == 1: run_pkg(["list-installed"])
             elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
@@ -413,8 +413,6 @@ def cmd_run(argv):
                 package = a[1].lower()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go get: invalid package name")
                 if not require_download_password(ACCOUNT): return
-                if package == "copilot":
-                    raise ValueError("The JARVIS/Copilot integration was removed from this Termux build.")
                 run_pkg(["install", package])
             elif action == "update" and len(a) == 1:
                 if not ROOT_MODE: raise ValueError("go update: root mode required (use su).")
@@ -424,15 +422,7 @@ def cmd_run(argv):
                 if not ROOT_MODE: raise ValueError("go remove: root mode required (use su).")
                 package = a[1].lower()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go remove: invalid package name")
-                if package == "copilot":
-                    stale = HOME / "modules" / "copilot.py"
-                    if stale.exists():
-                        stale.unlink()
-                        print("Removed the old local Copilot module.")
-                    else:
-                        print("No old Copilot module found.")
-                else:
-                    run_pkg(["uninstall", package])
+                run_pkg(["uninstall", package])
             else: raise ValueError("Usage: go get PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
         elif cmd == "nmap":
             if not shutil.which("nmap"):
