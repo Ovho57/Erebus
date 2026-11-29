@@ -8,7 +8,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Termux%20%7C%20Linux-2E8B57)](#platforms)
-[![Version](https://img.shields.io/badge/Version-0.5.0-4169E1)](#)
+[![Version](https://img.shields.io/badge/Version-0.5.1-4169E1)](#)
 [![Status](https://img.shields.io/badge/Status-Experimental-orange)](#project-status)
 
 [**Launch web preview**](https://ovho57.github.io/Erebus/) · [**Source code**](https://github.com/Ovho57/Erebus)
@@ -39,6 +39,7 @@ The long-term goal is to grow NEXORA into a more complete desktop environment an
 | Phone storage | Browse shared folders such as Downloads, Documents and DCIM |
 | Workspace | A dedicated `~/nexora-home` area |
 | Account protection | Local NEXORA account with a salted password hash |
+| Developer mode | Password-authenticated developer session using the local NEXORA account |
 | Network utilities | DNS lookup, connection checks, curl and wget |
 | Package shortcuts | Use `go get` to install Termux packages |
 | Custom terminal | NEXORA banner, help screen and terminal colours |
@@ -140,6 +141,16 @@ Use `home` to return to NEXORA's own workspace.
 | NEXORA | `help`, `version`, `neofetch`, `nexora`, `color`, `clear`, `exit` |
 
 Type `help` inside NEXORA for usage details.
+
+### Developer mode
+
+Enable an authenticated developer session with the local NEXORA account:
+
+```bash
+dev
+```
+
+Enter the username and password created on this device. Check the session with `dev status`, or leave it with `dev exit`. This release authenticates against the local NEXORA account only; website sign-in and remote NEXORA HOST access are not connected yet.
 
 ### A few examples
 
