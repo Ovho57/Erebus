@@ -1,12 +1,14 @@
 <div align="center">
 
-# NEXORA OS
+![NEXORA animated header](https://capsule-render.vercel.app/api?type=waving&color=0:101820,50:123B35,100:1F6B55&height=180&section=header&text=NEXORA%20OS&fontSize=48&fontColor=E6F4EA&animation=fadeIn&fontAlignY=38)
+
+[![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&duration=2800&pause=900&color=62D6A5&center=true&vCenter=true&width=650&lines=A+Linux-inspired+command+environment;Built+step+by+step;Android+%7C+Termux+%7C+Linux)](https://git.io/typing-svg)
 
 **A Linux-inspired command environment, built step by step.**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Termux%20%7C%20Linux-2E8B57)](#platforms)
-[![Version](https://img.shields.io/badge/Version-0.4.0-4169E1)](#)
+[![Version](https://img.shields.io/badge/Version-0.5.0-4169E1)](#)
 [![Status](https://img.shields.io/badge/Status-Experimental-orange)](#project-status)
 
 [**Launch web preview**](https://ovho57.github.io/Erebus/) · [**Source code**](https://github.com/Ovho57/Erebus)
@@ -202,6 +204,8 @@ NEXORA is an early experimental project. Some commands depend on Termux, Android
 ---
 
 <div align="center">
+
+![NEXORA footer](https://capsule-render.vercel.app/api?type=waving&color=0:1F6B55,50:123B35,100:101820&height=100&section=footer)
 
 **NEXORA OS** · [GitHub repository](https://github.com/Ovho57/Erebus) · [Web preview](https://ovho57.github.io/Erebus/)
 
