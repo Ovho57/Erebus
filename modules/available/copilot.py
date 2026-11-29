@@ -1,53 +1,61 @@
-"""JARVIS: the first NEXORA Copilot module.
+"""JARVIS launcher for the official GitHub Copilot CLI.
 
-This starter provides an offline command explainer. A real conversational AI
-provider is not connected yet; provider setup will be added separately.
+GitHub documents npm installation with Node.js 22+. Android/Termux is not
+listed as a supported platform, so installation there is best-effort.
 """
-import shlex
+import shutil
+import subprocess
 
-EXPLANATIONS = {
-    "ls": "Lists files and folders in the current directory.",
-    "pwd": "Prints the path of the current working directory.",
-    "cd": "Changes the current working directory.",
-    "mkdir": "Creates a new directory.",
-    "touch": "Creates an empty file or updates its timestamp.",
-    "cat": "Prints the contents of a text file.",
-    "cp": "Copies a file or directory.",
-    "mv": "Moves or renames a file or directory.",
-    "rm": "Removes a file. Check the target carefully before running it.",
-    "grep": "Searches file contents for lines matching a pattern.",
-    "python": "Runs the Python interpreter.",
-    "git": "Runs Git, a version-control system for tracking project changes.",
-}
+PACKAGE = "@github/copilot"
 
-def explain(text: str) -> str:
+def _run(args):
+    return subprocess.run(args, check=False)
+
+def install():
+    node = shutil.which("node")
+    npm = shutil.which("npm")
+    if not node or not npm:
+        raise RuntimeError(
+            "GitHub Copilot CLI needs Node.js 22+ and npm. "
+            "Install a compatible Node.js release in Termux, then retry."
+        )
+    version = _run([node, "--version"])
+    if version.returncode != 0:
+        raise RuntimeError("Could not check Node.js version.")
     try:
-        parts = shlex.split(text)
-    except ValueError:
-        return "I couldn't parse that command. Check its quotation marks."
-    if not parts:
-        return "Type a command after 'explain'."
-    name = parts[0]
-    message = EXPLANATIONS.get(name)
-    if not message:
-        return f"I don't have an offline explanation for '{name}' yet."
-    return f"{name}: {message}"
+        major = int(version.stdout.decode().strip().lstrip("v").split(".")[0])
+    except (ValueError, IndexError):
+        raise RuntimeError("Could not understand the Node.js version.")
+    if major < 22:
+        raise RuntimeError("GitHub Copilot CLI requires Node.js 22 or later.")
+    print("Installing the official GitHub Copilot CLI from npm...")
+    result = _run([npm, "install", "--global", PACKAGE])
+    if result.returncode != 0:
+        raise RuntimeError(
+            "npm could not install GitHub Copilot CLI. "
+            "Termux/Android is not listed among GitHub's officially supported platforms."
+        )
+    if not shutil.which("copilot"):
+        raise RuntimeError("Install finished, but the 'copilot' executable was not found.")
+    print("Official GitHub Copilot CLI installed.")
+    print("First launch: type /login and follow GitHub's sign-in steps.")
 
-def run() -> None:
-    print("\nJARVIS / NEXORA COPILOT")
-    print("Offline starter mode. AI model connection is not configured yet.")
-    print("Commands: explain COMMAND, help, exit")
-    while True:
-        try:
-            line = input("jarvis> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return
-        if line.lower() in ("exit", "quit"):
-            return
-        if line.lower() == "help":
-            print("Use: explain ls -la")
-        elif line.lower().startswith("explain "):
-            print(explain(line[8:].strip()))
-        elif line:
-            print("This starter is offline. Try: explain " + line)
+def uninstall():
+    npm = shutil.which("npm")
+    if not npm:
+        raise RuntimeError("npm is required to uninstall @github/copilot.")
+    result = _run([npm, "uninstall", "--global", PACKAGE])
+    if result.returncode != 0:
+        raise RuntimeError("npm could not uninstall @github/copilot.")
+
+def run():
+    executable = shutil.which("copilot")
+    if not executable:
+        raise RuntimeError(
+            "GitHub Copilot CLI is not installed. Run 'go get copilot' first."
+        )
+    print("Starting official GitHub Copilot CLI (JARVIS launcher)...")
+    result = subprocess.run([executable])
+    if result.returncode:
+        print(f"Copilot CLI exited with code {result.returncode}.")
+
