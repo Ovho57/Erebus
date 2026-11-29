@@ -272,16 +272,16 @@ LANGUAGE_ALIASES = {
     "go": "go", "php": "php", "ruby": "ruby",
 }
 TEMPLATES = {
-    "python": 'def main():\\n    print("Hello from NEXORA")\\n\\nif __name__ == "__main__":\\n    main()\\n',
-    "java": 'public class {class_name} {{\\n    public static void main(String[] args) {{\\n        System.out.println("Hello from NEXORA");\\n    }}\\n}}\\n',
-    "c": '#include <stdio.h>\\n\\nint main(void) {\\n    printf("Hello from NEXORA\\\\n");\\n    return 0;\\n}\\n',
-    "cpp": '#include <iostream>\\n\\nint main() {\\n    std::cout << "Hello from NEXORA\\\\n";\\n    return 0;\\n}\\n',
-    "javascript": 'console.log("Hello from NEXORA");\\n',
-    "html": '<!doctype html>\\n<html lang="en">\\n<head>\\n  <meta charset="utf-8">\\n  <meta name="viewport" content="width=device-width, initial-scale=1">\\n  <title>NEXORA page</title>\\n</head>\\n<body>\\n  <h1>Hello from NEXORA</h1>\\n</body>\\n</html>\\n',
-    "rust": 'fn main() {\\n    println!("Hello from NEXORA");\\n}\\n',
-    "go": 'package main\\n\\nimport "fmt"\\n\\nfunc main() {\\n    fmt.Println("Hello from NEXORA")\\n}\\n',
-    "php": '<?php\\necho "Hello from NEXORA\\\\n";\\n',
-    "ruby": 'puts "Hello from NEXORA"\\n',
+    "python": 'def main():\n    print("Hello from NEXORA")\n\nif __name__ == "__main__":\n    main()\n',
+    "java": 'public class {class_name} {{\n    public static void main(String[] args) {{\n        System.out.println("Hello from NEXORA");\n    }}\n}}\n',
+    "c": '#include <stdio.h>\n\nint main(void) {\n    printf("Hello from NEXORA\\\n");\n    return 0;\n}\n',
+    "cpp": '#include <iostream>\n\nint main() {\n    std::cout << "Hello from NEXORA\\\n";\n    return 0;\n}\n',
+    "javascript": 'console.log("Hello from NEXORA");\n',
+    "html": '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>NEXORA page</title>\n</head>\n<body>\n  <h1>Hello from NEXORA</h1>\n</body>\n</html>\n',
+    "rust": 'fn main() {\n    println!("Hello from NEXORA");\n}\n',
+    "go": 'package main\n\nimport "fmt"\n\nfunc main() {\n    fmt.Println("Hello from NEXORA")\n}\n',
+    "php": '<?php\necho "Hello from NEXORA\\\n";\n',
+    "ruby": 'puts "Hello from NEXORA"\n',
 }
 
 def language_menu():
@@ -550,7 +550,8 @@ def run_source_file(filename):
         elif cmd == "go":
             if not a: raise ValueError("Usage: go get|list|search|info|update|remove")
             action = a[0].lower()
-            if action == "get" and len(a) == 2 and a[1].lower() == "languages":\n                install_languages(ACCOUNT)\n            elif action == "list" and len(a) == 1: run_pkg(["list-installed"])
+            if action == "get" and len(a) == 2 and a[1].lower() == "languages":
+                install_languages(ACCOUNT)\n            elif action == "list" and len(a) == 1: run_pkg(["list-installed"])
             elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
             elif action == "info" and len(a) == 2: run_pkg(["show", a[1]])
             elif action == "get" and len(a) == 2:
