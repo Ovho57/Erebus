@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 from dataclasses import dataclass
 
 
@@ -245,6 +246,52 @@ def run(args: list[str]) -> None:
 
     if len(args) == 2 and args[1].lower() in ("help", "--help", "-h"):
         _detail(tool, edition)
+        return
+
+    # Safe, read-only DNS lookup launcher for the Termux edition.
+    if edition == "TERMUX" and tool.command == "dig":
+        if len(args) not in (2, 3):
+            print("Usage: vanguard dig DOMAIN [A|AAAA|MX|NS|TXT|CNAME|SOA]")
+            print("Example: vanguard dig example.com MX")
+            return
+
+        domain = args[1].rstrip(".")
+        record = args[2].upper() if len(args) == 3 else "A"
+        valid_domain = (
+            len(domain) <= 253
+            and all(
+                label and len(label) <= 63
+                and re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?", label)
+                for label in domain.split(".")
+            )
+        )
+        allowed_records = {"A", "AAAA", "MX", "NS", "TXT", "CNAME", "SOA"}
+        if not valid_domain:
+            print("Invalid domain name.")
+            return
+        if record not in allowed_records:
+            print("Unsupported record type. Choose: " + ", ".join(sorted(allowed_records)))
+            return
+        executable = shutil.which("dig")
+        if not executable:
+            print("The dig utility is not installed.")
+            print("Install it in Termux with: go get dnsutils")
+            return
+
+        print(f"VANGUARD DNS LOOKUP  |  {domain}  |  {record}")
+        print("-" * 58)
+        try:
+            result = subprocess.run(
+                [executable, domain, record],
+                check=False,
+                timeout=15,
+            )
+            if result.returncode:
+                print(f"DNS lookup finished with exit code {result.returncode}.")
+        except subprocess.TimeoutExpired:
+            print("DNS lookup timed out after 15 seconds.")
+        except OSError as exc:
+            print(f"Could not start dig: {exc}")
         return
 
     print(f"{tool.name} is catalogued for {edition}, but its launcher is not implemented yet.")
