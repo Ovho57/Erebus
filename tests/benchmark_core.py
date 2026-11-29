@@ -5,8 +5,15 @@ Run from the repository root:
     python tests/benchmark_core.py --iterations 100000
 """
 import argparse
+import sys
 import time
 import tracemalloc
+from pathlib import Path
+
+# Make the repository root importable when this file is run directly.
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from core.engine import CommandEngine
 
