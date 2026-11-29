@@ -8,7 +8,7 @@ from core.editor import edit_file
 from core.network import run_wifi, run_net, run_router
 from core.smart_terminal import configure as configure_smart_terminal, command_suggestion, save_history, show_history
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 HOME = Path.home() / "nexora-home"
 HOME.mkdir(parents=True, exist_ok=True)
 PHONE_STORAGE = Path.home() / "storage" / "shared"
@@ -16,6 +16,7 @@ cwd = HOME
 started = time.monotonic()
 GREEN = False
 ROOT_MODE = False
+DEV_MODE = False
 USERNAME = "user"
 AUTH_FILE = HOME / ".nexora_account.json"
 
@@ -170,6 +171,9 @@ def help_text():
         ("", "nslookup HOST", "Look up a hostname"),
         ("", "curl URL", "Display a web response"),
         ("", "wget URL", "Download into workspace"),
+        ("DEVELOPER", "dev", "Authenticate and enter NEXORA Dev Mode"),
+        ("", "dev status", "Show developer-mode authentication status"),
+        ("", "dev exit", "Leave developer mode"),
         ("ACCESS", "su", "Enter NEXORA root mode (password required)"),
         ("", "passwd USERNAME", "Change a NEXORA password (root only)"),
         ("NEXORA", "neofetch", "Show NEXORA system summary in logo layout"),
@@ -397,7 +401,7 @@ def run_source_file(filename):
 
 
 def cmd_run(argv):
-    global cwd, GREEN, ROOT_MODE
+    global cwd, GREEN, ROOT_MODE, DEV_MODE
     if not argv: return
     cmd, *a = argv
     try:
@@ -434,6 +438,41 @@ def cmd_run(argv):
             try: AUTH_FILE.chmod(0o600)
             except OSError: pass
             print(f"Password updated for {target}.")
+        elif cmd == "dev":
+            action = a[0].lower() if a else "on"
+            if action in ("on", "mode", "start"):
+                if DEV_MODE:
+                    print("NEXORA Dev Mode is already active.")
+                    return
+                print(paint("NEXORA DEVELOPER AUTHENTICATION", "1;94"))
+                print("Authenticate with the local NEXORA account created on this device.")
+                print("Website account login will be available after NEXORA HOST authentication is connected.")
+                for attempt in range(3):
+                    entered_username = input("Username: ").strip()
+                    if entered_username != USERNAME:
+                        print("Authentication failed: unknown username.")
+                        continue
+                    if verify_password(ACCOUNT, "Password: "):
+                        DEV_MODE = True
+                        print(paint("[PASS] Account verified", "1;92"))
+                        print(paint("[PASS] Developer session active", "1;92"))
+                        print("NEXORA DEV MODE ACTIVE")
+                        print("Use 'dev status' to check or 'dev exit' to leave.")
+                        break
+                    print("Authentication failed: incorrect password.")
+                else:
+                    print("Too many failed attempts. Dev Mode was not enabled.")
+            elif action in ("exit", "off", "stop"):
+                if DEV_MODE:
+                    DEV_MODE = False
+                    print("NEXORA Dev Mode disabled.")
+                else:
+                    print("NEXORA Dev Mode is not active.")
+            elif action == "status":
+                print("NEXORA Dev Mode:", "ACTIVE" if DEV_MODE else "INACTIVE")
+                print("Account:", USERNAME)
+            else:
+                raise ValueError("Usage: dev [on|status|exit]")
         elif cmd == "help": help_text()
         elif cmd == "history": show_history()
         elif cmd == "new":
@@ -667,7 +706,7 @@ def main():
         "mkdir", "touch", "cat", "cp", "mv", "rm", "rmdir", "tree", "find", "stat",
         "echo", "grep", "head", "tail", "wc", "sort", "whoami", "hostname", "uname",
         "sysinfo", "date", "uptime", "df", "du", "free", "ps", "env", "go", "new",
-        "run", "edit", "wifi", "net", "router", "ip", "ping", "nslookup",
+        "run", "edit", "dev", "wifi", "net", "router", "ip", "ping", "nslookup",
         "curl", "wget", "su", "passwd", "neofetch", "nexora", "version", "color", "clear",
     ])
     if not smart_ready:
