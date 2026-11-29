@@ -2,13 +2,13 @@
 """NEXORA OS terminal preview for Termux/Linux. Files are sandboxed in ~/nexora-home."""
 from __future__ import annotations
 import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.request, urllib.error, urllib.parse, hashlib, secrets, json, getpass
-from module_manager import install_module, list_modules, remove_module, launch_module
 from pathlib import Path
 from datetime import datetime
 
 VERSION = "0.4.0"
 HOME = Path.home() / "nexora-home"
 HOME.mkdir(parents=True, exist_ok=True)
+PHONE_STORAGE = Path.home() / "storage" / "shared"
 cwd = HOME
 started = time.monotonic()
 GREEN = False
@@ -31,11 +31,21 @@ def prompt():
 
 def safe_path(raw):
     p = Path(raw).expanduser()
-    if not p.is_absolute(): p = cwd / p
-    p = Path(os.path.abspath(p))
-    if p != HOME and HOME not in p.parents:
-        raise ValueError("Access is limited to the NEXORA home workspace: " + str(HOME))
+    if not p.is_absolute():
+        p = cwd / p
+    p = p.resolve(strict=False)
+    allowed_roots = (HOME.resolve(), PHONE_STORAGE.resolve())
+    if not any(p == root or root in p.parents for root in allowed_roots):
+        raise ValueError(
+            "Access is limited to ~/nexora-home and Android shared storage "
+            "(~/storage/shared)."
+        )
     return p
+
+def in_phone_storage(path):
+    root = PHONE_STORAGE.resolve()
+    path = path.resolve(strict=False)
+    return path == root or root in path.parents
 
 def fmt_size(n):
     for unit in ("B","KB","MB","GB","TB"):
@@ -102,6 +112,8 @@ def neofetch():
 def help_text():
     rows = [
         ("FILES", "ls [path]", "List files and folders"),
+        ("", "phone", "Open Android shared storage (after permission setup)"),
+        ("", "home", "Return to the NEXORA workspace"),
         ("", "pwd", "Show current directory"),
         ("", "cd [dir]", "Change directory"),
         ("", "mkdir DIR", "Create a directory"),
@@ -123,8 +135,7 @@ def help_text():
         ("", "date / uptime", "Show date or session uptime"),
         ("", "df / du", "Show disk usage"),
         ("", "free / ps / env", "Memory, processes, environment"),
-        ("PACKAGES", "go get PACKAGE", "Install a Termux package or NEXORA module"),
-        ("", "go modules", "List installed NEXORA modules"),
+        ("PACKAGES", "go get PACKAGE", "Install a Termux package"),
         ("", "go list", "List installed packages"),
         ("", "go search NAME", "Search available packages"),
         ("", "go info PACKAGE", "Show package details"),
@@ -139,7 +150,6 @@ def help_text():
         ("ACCESS", "su", "Enter NEXORA root mode (password required)"),
         ("", "passwd USERNAME", "Change a NEXORA password (root only)"),
         ("NEXORA", "neofetch", "Show NEXORA system summary in logo layout"),
-        ("", "jarvis", "Launch the installed JARVIS Copilot module"),
         ("", "nexora", "Show NEXORA banner"),
         ("", "version", "Show version"),
         ("", "color b", "Switch terminal text to green"),
@@ -164,7 +174,8 @@ def help_text():
         if group:
             previous_group = group
     print(line)
-    print("Workspace: ~/nexora-home  |  File access is sandboxed to this folder.")
+    print("File access: ~/nexora-home and Android shared storage (~/storage/shared).")
+    print("Run termux-setup-storage in Termux first to grant shared-storage access.")
     print("Note: 'ping' performs a TCP/443 check, not ICMP ping.")
 
 def password_hash(password, salt):
@@ -285,6 +296,14 @@ def cmd_run(argv):
                     sys.stdout.flush()
                 print("NEXORA terminal restarted in " + ("green" if GREEN else "default") + " mode.")
         elif cmd == "pwd": print(cwd)
+        elif cmd == "home": cwd = HOME
+        elif cmd == "phone":
+            if not PHONE_STORAGE.is_dir():
+                raise ValueError("Phone storage is not enabled. Exit NEXORA, run termux-setup-storage in Termux, allow the permission, then restart NEXORA.")
+            if not os.access(PHONE_STORAGE, os.R_OK):
+                raise ValueError("NEXORA cannot read shared storage. Check Termux storage permission in Android settings.")
+            cwd = PHONE_STORAGE.resolve()
+            print("Opened Android shared storage:", cwd)
         elif cmd == "whoami": print("root" if ROOT_MODE else USERNAME)
         elif cmd == "hostname": print(socket.gethostname())
         elif cmd == "date": print(datetime.now().astimezone().strftime("%a %b %d %H:%M:%S %Z %Y"))
@@ -323,6 +342,11 @@ def cmd_run(argv):
             for x in a:
                 p=safe_path(x)
                 if p.is_dir(): raise ValueError("rm: refusing directory; use rmdir for an empty directory")
+                if in_phone_storage(p):
+                    confirm = input(f"Delete phone file {p}? Type DELETE to confirm: ")
+                    if confirm != "DELETE":
+                        print("Skipped:", p)
+                        continue
                 p.unlink()
         elif cmd == "rmdir":
             if not a: raise ValueError("rmdir: missing operand")
@@ -385,18 +409,13 @@ def cmd_run(argv):
             if action == "list" and len(a) == 1: run_pkg(["list-installed"])
             elif action == "search" and len(a) == 2: run_pkg(["search", a[1]])
             elif action == "info" and len(a) == 2: run_pkg(["show", a[1]])
-            elif action == "modules" and len(a) == 1:
-                installed = list_modules(HOME)
-                print("Installed NEXORA modules:" if installed else "No NEXORA modules installed.")
-                for name in installed: print("  " + name)
             elif action == "get" and len(a) == 2:
                 package = a[1].lower()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go get: invalid package name")
                 if not require_download_password(ACCOUNT): return
                 if package == "copilot":
-                    install_module(package, Path(__file__).resolve().parent, HOME)
-                else:
-                    run_pkg(["install", package])
+                    raise ValueError("The JARVIS/Copilot integration was removed from this Termux build.")
+                run_pkg(["install", package])
             elif action == "update" and len(a) == 1:
                 if not ROOT_MODE: raise ValueError("go update: root mode required (use su).")
                 run_pkg(["update"])
@@ -406,13 +425,15 @@ def cmd_run(argv):
                 package = a[1].lower()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go remove: invalid package name")
                 if package == "copilot":
-                    if not remove_module(package, HOME): print("copilot is not installed as a NEXORA module.")
+                    stale = HOME / "modules" / "copilot.py"
+                    if stale.exists():
+                        stale.unlink()
+                        print("Removed the old local Copilot module.")
+                    else:
+                        print("No old Copilot module found.")
                 else:
                     run_pkg(["uninstall", package])
             else: raise ValueError("Usage: go get PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
-        elif cmd == "jarvis":
-            if not launch_module("copilot", HOME):
-                print("JARVIS is not installed. Run: go get copilot")
         elif cmd == "nmap":
             if not shutil.which("nmap"):
                 raise ValueError("Nmap is not installed. Run: go get nmap")
