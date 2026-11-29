@@ -1,30 +1,43 @@
-# NEXORA OS — Web Terminal Preview
+# NEXORA OS — Termux edition
 
-NEXORA is a Linux-inspired operating-system project. This first milestone is a browser-based terminal prototype.
+NEXORA is an experimental Python user-space terminal environment for Android (Termux) and Linux. It is not a bootable operating system or a replacement for Android/Linux.
 
-## Run locally
+## Install on Android with Termux
 
-Open `index.html` in a modern browser. No build tools or dependencies are required.
+Install Termux from a trusted source such as F-Droid or the official Termux GitHub project. Then run:
 
-## Commands in v0.1.0
+```sh
+pkg update && pkg upgrade
+pkg install python git
+git clone https://github.com/Ovho57/Erebus.git
+cd Erebus
+python nexora.py
+```
 
-- `help`, `clear`, `nexora`, `version`
-- `sysinfo`, `whoami`, `hostname`, `date`, `uptime`
-- `pwd`, `ls`, `cd`, `mkdir`, `touch`, `cat`, `echo`
-- `color b` (green text), `color default`
+You can also download the repository ZIP from:
+https://github.com/Ovho57/Erebus/archive/refs/heads/main.zip
 
-The virtual filesystem is stored in browser local storage. It is not the host computer's filesystem. Commands do not execute operating-system processes, and this prototype cannot run Python, C, Bash, or other programs.
+Extract it, enter the extracted folder, and run `python nexora.py`.
 
-## Roadmap
+## Commands
 
-1. Build and test the browser terminal engine.
-2. Improve filesystem behavior, command parsing, history, and tests.
-3. Reuse the command engine in a desktop application with carefully controlled access to native tools.
-4. Explore a Linux-based NEXORA distribution and, later, a NEXORA shell.
+- Files: `ls pwd cd mkdir touch cat cp mv rm rmdir tree find stat`
+- Text: `echo grep head tail wc sort`
+- System: `whoami hostname uname sysinfo date uptime df du free ps env`
+- Network: `ip ping nslookup curl wget`
+- NEXORA: `help version nexora clear color exit`
 
-## Project principles
+## Important safety and platform notes
 
-- Keep familiar Linux command names at first.
-- Add NEXORA-specific commands without breaking compatibility unnecessarily.
-- Keep the interface simple, readable, and terminal-first.
-- Be explicit about what is simulated versus running on the real host.
+- All file operations are restricted to `~/nexora-home`. NEXORA will not edit or delete files elsewhere in your Termux home.
+- `rm` refuses directories; use `rmdir` for empty directories.
+- `ping` currently checks TCP port 443 reachability; it is not an ICMP ping.
+- `ip` displays hostname/address information, not all Android network interfaces.
+- `curl` prints up to 5,000 characters; `wget` saves up to 2 MB to the NEXORA workspace.
+- Some system information depends on Android permissions and available `/proc` entries.
+- The browser preview and Termux edition are separate runtimes. This Python version is the one to test in Termux.
+
+## Project
+
+Repository: https://github.com/Ovho57/Erebus
+Web preview: https://ovho57.github.io/Erebus/
