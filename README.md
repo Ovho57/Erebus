@@ -142,6 +142,33 @@ color default         # Restore default terminal colours
 
 The web preview and Termux edition are separate programs. The browser preview does not execute arbitrary Android or Linux commands on your device.
 
+
+## Language toolchains
+
+In the Termux edition, use:
+
+```bash
+go get languages
+```
+
+Choose one or more from the menu (or enter `all`). The menu includes Java, Python, C, C++, JavaScript, HTML, Rust, Go, PHP and Ruby. HTML is markup, so it does not require a compiler package.
+
+Create starter files with the correct extension:
+
+```bash
+new python hello
+new cpp main
+new html index
+```
+
+Edit with `nano filename`, then run supported source files with:
+
+```bash
+run hello.py
+```
+
+The relevant compiler/interpreter must be installed first. HTML files should be opened in a web browser. Toolchain package names and availability can vary with the installed Termux repository.
+
 ## Project structure
 
 ```text
