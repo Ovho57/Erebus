@@ -161,11 +161,11 @@ def _is_termux() -> bool:
 
 
 def _heading(subtitle: str) -> None:
-    print("\\033[1;96m")
+    print("\033[1;96m")
     print("  NEXORA VANGUARD")
     print("  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
     print(f"  {subtitle}")
-    print("\\033[0m")
+    print("\033[0m")
 
 
 def _status(tool: Tool) -> str:
@@ -217,8 +217,8 @@ def _detail(tool: Tool, edition: str) -> None:
         if tool.package:
             print(f"  NEXORA command: go get {tool.package}")
     else:
-        print(f"  PC package    : {tool.linux_package or 'Use the official project installer'}")
-        print(f"  Windows note  : {tool.windows_note}")
+        print("  PC installer  : Use the official project installer or your PC package manager.")
+        print("  Platform note : Desktop availability depends on your operating system and dependencies.")
     print()
     print("  BASIC HELP")
     print(f"  {tool.usage}")
