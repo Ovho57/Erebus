@@ -405,7 +405,10 @@ def cmd_run(argv):
                 if not ROOT_MODE: raise ValueError("go remove: root mode required (use su).")
                 package = a[1].lower()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package): raise ValueError("go remove: invalid package name")
-                run_pkg(["uninstall", package])
+                if package == "copilot":
+                    if not remove_module(package, HOME): print("copilot is not installed as a NEXORA module.")
+                else:
+                    run_pkg(["uninstall", package])
             else: raise ValueError("Usage: go get PACKAGE | list | search NAME | info PACKAGE | update | remove PACKAGE")
         elif cmd == "jarvis":
             if not launch_module("copilot", HOME):
