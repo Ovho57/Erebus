@@ -1,1 +1,0 @@
-"""EREBUS mathematical engine package."""
