@@ -34,23 +34,69 @@ def fmt_size(n):
         if n < 1024 or unit == "TB": return f"{n:.1f} {unit}"
         n /= 1024
 
+def banner():
+    art = r"""
+███╗   ██╗
+████╗  ██║
+██╔██╗ ██║
+██║╚██╗██║
+██║ ╚████║
+╚═╝  ╚═══╝
+"""
+    print(paint(art, "94"))
+    print(paint("N E X O R A", "94") + f"  OS v{VERSION}")
+
 def help_text():
-    print("""NEXORA OS v0.2.0 — command reference
+    rows = [
+        ("FILES", "ls [path]", "List files and folders"),
+        ("", "pwd", "Show current directory"),
+        ("", "cd [dir]", "Change directory"),
+        ("", "mkdir DIR", "Create a directory"),
+        ("", "touch FILE", "Create an empty file"),
+        ("", "cat FILE", "Display file contents"),
+        ("", "cp SRC DEST", "Copy a file or directory"),
+        ("", "mv SRC DEST", "Move or rename"),
+        ("", "rm FILE", "Remove a file"),
+        ("", "rmdir DIR", "Remove an empty directory"),
+        ("", "tree [path]", "Show directory tree"),
+        ("", "find PATH NAME", "Find matching names"),
+        ("", "stat PATH", "Show file information"),
+        ("TEXT", "echo TEXT", "Print text"),
+        ("", "grep PATTERN FILE", "Search lines in a file"),
+        ("", "head / tail FILE", "Show first or last 10 lines"),
+        ("", "wc / sort FILE", "Count or sort lines"),
+        ("SYSTEM", "whoami / hostname", "Show user or device name"),
+        ("", "uname / sysinfo", "Show system information"),
+        ("", "date / uptime", "Show date or session uptime"),
+        ("", "df / du", "Show disk usage"),
+        ("", "free / ps / env", "Memory, processes, environment"),
+        ("NETWORK", "ip", "Show network address information"),
+        ("", "ping HOST", "Check HTTPS connectivity (TCP 443)"),
+        ("", "nslookup HOST", "Look up a hostname"),
+        ("", "curl URL", "Display a web response"),
+        ("", "wget URL", "Download into workspace"),
+        ("NEXORA", "nexora", "Show NEXORA banner"),
+        ("", "version", "Show version"),
+        ("", "color b", "Switch terminal text to green"),
+        ("", "color default", "Restore default colours"),
+        ("", "clear", "Clear the console"),
+        ("", "help", "Show this command reference"),
+        ("", "exit", "Close NEXORA"),
+    ]
+    widths = (10, 22, 39)
+    line = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
+    def row(values):
+        return "| " + " | ".join(str(v)[:w].ljust(w) for v, w in zip(values, widths)) + " |"
+    print(paint("NEXORA OS - COMMAND REFERENCE", "1;94"))
+    print(line)
+    print(paint(row(("GROUP", "COMMAND", "DESCRIPTION")), "1"))
+    print(line)
+    for group, command, description in rows:
+        print(row((group, command, description)))
+    print(line)
+    print("Workspace: ~/nexora-home  |  File access is sandboxed to this folder.")
+    print("Note: 'ping' performs a TCP/443 check, not ICMP ping.")
 
-Files:       ls [path], pwd, cd [dir], mkdir dir, touch file, cat file
-             cp source dest, mv source dest, rm file, rmdir dir
-             tree [path], find [path] name, stat path
-Text:        echo text, grep pattern file, head file, tail file
-             wc file, sort file
-System:      whoami, hostname, uname, sysinfo, date, uptime
-             df, du [path], free, ps, env
-Network:     ip, ping host, nslookup host, curl URL, wget URL
-NEXORA:      nexora, version, help, clear, color b|default, exit
-
-Safety: File commands are restricted to ~/nexora-home.
-Network requests use normal DNS/HTTPS and may require internet access.
-This is a user-space terminal environment, not a replacement operating system.""")
-    
 def cmd_run(argv):
     global cwd, GREEN
     if not argv: return
@@ -60,7 +106,8 @@ def cmd_run(argv):
         elif cmd == "help": help_text()
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
         elif cmd == "nexora":
-            print(paint("N E X O R A", "94")); print("A Linux-inspired user-space environment")
+            banner()
+            print("A Linux-inspired user-space environment")
         elif cmd == "clear": os.system("clear")
         elif cmd == "color":
             GREEN = bool(a and a[0] == "b")
@@ -194,7 +241,8 @@ def cmd_run(argv):
         print(f"{cmd}: {e}", file=sys.stderr)
 
 def main():
-    print(paint("NEXORA OS", "94")); print(f"Termux edition v{VERSION}")
+    banner()
+    print("Termux edition")
     print(f"Workspace: {HOME}")
     print("Type 'help' for commands, 'exit' to quit.\n")
     while True:
