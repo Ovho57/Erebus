@@ -225,7 +225,7 @@ def cmd_run(argv):
                 GREEN = (a[0] == "b")
                 os.system("clear")
                 if sys.stdout.isatty():
-                    sys.stdout.write("\\033[32m" if GREEN else "\\033[0m")
+                    sys.stdout.write("\033[32m" if GREEN else "\033[0m")
                     sys.stdout.flush()
                 print("NEXORA terminal restarted in " + ("green" if GREEN else "default") + " mode.")
         elif cmd == "pwd": print(cwd)
