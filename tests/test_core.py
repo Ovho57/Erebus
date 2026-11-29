@@ -42,3 +42,46 @@ class EngineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StressTests(unittest.TestCase):
+    def test_ten_thousand_command_executions(self):
+        engine = CommandEngine(on_error=lambda message: None)
+        calls = [0]
+        def handler(args):
+            calls[0] += 1
+            return 0
+        engine.register("run", handler)
+        for _ in range(10_000):
+            self.assertEqual(engine.execute("run"), 0)
+        self.assertEqual(calls[0], 10_000)
+
+    def test_many_invalid_commands_are_contained(self):
+        errors = []
+        engine = CommandEngine(on_error=errors.append)
+        for index in range(100):
+            self.assertEqual(engine.execute(f"missing-{index}"), 127)
+        self.assertEqual(len(errors), 100)
+
+    def test_many_malformed_lines_are_contained(self):
+        errors = []
+        engine = CommandEngine(on_error=errors.append)
+        for _ in range(100):
+            self.assertEqual(engine.execute('echo "unfinished'), 2)
+        self.assertEqual(len(errors), 100)
+
+    def test_large_registry_stays_consistent(self):
+        registry = CommandRegistry()
+        for index in range(500):
+            registry.register(Command(f"cmd{index}", lambda args: 0))
+        self.assertEqual(len(registry.names()), 500)
+        self.assertEqual(registry.names(), tuple(sorted(registry.names())))
+        self.assertIsNotNone(registry.get("cmd499"))
+
+    def test_repeated_execution_does_not_add_commands(self):
+        engine = CommandEngine(on_error=lambda message: None)
+        engine.register("run", lambda args: 0)
+        before = engine.registry.names()
+        for _ in range(2_000):
+            engine.execute("run")
+        self.assertEqual(engine.registry.names(), before)
