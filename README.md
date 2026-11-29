@@ -1,47 +1,181 @@
-# NEXORA OS — Termux edition
+<div align="center">
 
-NEXORA is an experimental Python user-space terminal environment for Android (Termux) and Linux. It is not a bootable operating system or a replacement for Android/Linux.
+# NEXORA OS
 
-## Install on Android with Termux
+**A Linux-inspired command environment, built step by step.**
 
-Install Termux from a trusted source such as F-Droid or the official Termux GitHub project. Then run:
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/Platform-Termux%20%7C%20Linux-2E8B57)](#platforms)
+[![Version](https://img.shields.io/badge/Version-0.4.0-4169E1)](#)
+[![Status](https://img.shields.io/badge/Status-Experimental-orange)](#project-status)
 
-```sh
+[**Launch web preview**](https://ovho57.github.io/Erebus/) · [**Source code**](https://github.com/Ovho57/Erebus)
+
+</div>
+
+---
+
+## What is NEXORA?
+
+NEXORA is an experimental, Linux-inspired terminal environment. The current mobile edition runs as a Python program inside **Termux**. It brings familiar terminal commands, a NEXORA prompt, a private workspace, and optional access to Android's shared files.
+
+The long-term goal is to grow NEXORA into a more complete desktop environment and, much later, explore a full operating-system distribution.
+
+> **Important:** NEXORA is not currently a bootable operating system, does not replace Android, and does not provide Android root access.
+
+## Features
+
+| Feature | What it offers |
+|---|---|
+| Familiar commands | Navigate folders, manage files, inspect system information |
+| NEXORA shell prompt | Shows your account and current directory |
+| Phone storage | Browse shared folders such as Downloads, Documents and DCIM |
+| Workspace | A dedicated `~/nexora-home` area |
+| Account protection | Local NEXORA account with a salted password hash |
+| Network utilities | DNS lookup, connection checks, curl and wget |
+| Package shortcuts | Use `go get` to install Termux packages |
+| Custom terminal | NEXORA banner, help screen and terminal colours |
+
+## Get started on Android
+
+### 1. Install Termux
+
+Install Termux from a trusted source, such as [F-Droid](https://f-droid.org/packages/com.termux/) or the [official Termux GitHub project](https://github.com/termux/termux-app).
+
+### 2. Install the requirements
+
+Open Termux and run:
+
+```bash
 pkg update && pkg upgrade
 pkg install python git
+```
+
+### 3. Download NEXORA
+
+```bash
 git clone https://github.com/Ovho57/Erebus.git
 cd Erebus
-termux-setup-storage
-# Allow Termux to access shared storage when Android asks
 python nexora.py
 ```
 
-You can also download the repository ZIP from:
-https://github.com/Ovho57/Erebus/archive/refs/heads/main.zip
+On first launch, NEXORA asks you to create a local username and password.
 
-Extract it, enter the extracted folder, and run `python nexora.py`.
+### 4. Enable shared phone storage
 
-## Commands
+To let NEXORA browse Android shared storage, exit NEXORA and run this in Termux:
 
-- Files: `phone home ls pwd cd mkdir touch cat cp mv rm rmdir tree find stat`
-- Text: `echo grep head tail wc sort`
-- System: `whoami hostname uname sysinfo date uptime df du free ps env`
-- Network: `ip ping nslookup curl wget`
-- NEXORA: `help version nexora clear color exit`
+```bash
+termux-setup-storage
+```
 
-## Important safety and platform notes
+Approve Android's permission request, then start NEXORA again:
 
-- File commands can access `~/nexora-home` and Android shared storage at `~/storage/shared` after you run `termux-setup-storage` and grant permission.
-- This exposes shared folders such as Downloads, Documents and Pictures, not other apps’ private data.
-- Deleting a file in phone shared storage requires typing `DELETE` at the confirmation prompt. `rm` still refuses directories.
-- `rm` refuses directories; use `rmdir` for empty directories.
-- `ping` currently checks TCP port 443 reachability; it is not an ICMP ping.
-- `ip` displays hostname/address information, not all Android network interfaces.
-- `curl` prints up to 5,000 characters; `wget` saves up to 2 MB to the NEXORA workspace.
-- Some system information depends on Android permissions and available `/proc` entries.
-- The browser preview and Termux edition are separate runtimes. This Python version is the one to test in Termux.
+```bash
+python nexora.py
+```
 
-## Project
+## Browse your phone
 
-Repository: https://github.com/Ovho57/Erebus
-Web preview: https://ovho57.github.io/Erebus/
+Inside NEXORA:
+
+```bash
+phone
+ls
+cd Android
+pwd
+```
+
+Your prompt follows the current directory. For example:
+
+```text
+Ghostod @nexora/Android
+╰─>
+```
+
+The username shown is the one you created during account setup.
+
+Use `home` to return to NEXORA's own workspace.
+
+### Storage boundaries
+
+- NEXORA can work inside `~/nexora-home` and Android shared storage at `~/storage/shared`.
+- Shared storage can include folders such as Downloads, Documents, Pictures and DCIM.
+- Android does not grant NEXORA access to other apps' private data through this feature.
+- Deleting a file in shared phone storage requires typing `DELETE` to confirm.
+- `rm` refuses directories; `rmdir` only removes empty directories.
+
+## Command quick reference
+
+| Area | Commands |
+|---|---|
+| Navigation | `phone`, `home`, `pwd`, `ls`, `cd` |
+| Files | `mkdir`, `touch`, `cat`, `cp`, `mv`, `rm`, `rmdir` |
+| Search and text | `tree`, `find`, `stat`, `grep`, `head`, `tail`, `wc`, `sort`, `echo` |
+| System | `whoami`, `hostname`, `uname`, `sysinfo`, `date`, `uptime`, `df`, `du`, `free`, `ps`, `env` |
+| Network | `ip`, `ping`, `nslookup`, `curl`, `wget` |
+| Packages | `go get`, `go list`, `go search`, `go info`, `go update`, `go remove` |
+| NEXORA | `help`, `version`, `neofetch`, `nexora`, `color`, `clear`, `exit` |
+
+Type `help` inside NEXORA for usage details.
+
+### A few examples
+
+```bash
+phone                 # Open shared phone storage
+ls                    # List the current folder
+cd Download           # Enter a folder (use its exact name)
+cd ..                 # Go up one level
+home                  # Return to NEXORA workspace
+color b               # Switch terminal text to green
+color default         # Restore default terminal colours
+```
+
+## Platforms
+
+| Edition | Current state |
+|---|---|
+| Web preview | Browser-based terminal demonstration |
+| Termux | Python terminal running in Android user space |
+| Desktop | Planned |
+| Full OS distribution | Long-term exploration |
+
+The web preview and Termux edition are separate programs. The browser preview does not execute arbitrary Android or Linux commands on your device.
+
+## Project structure
+
+```text
+Erebus/
+├── core/                 # New command-engine foundation
+├── tests/                # Core tests
+├── index.html            # Browser terminal preview
+├── nexora.py             # Termux/Linux terminal edition
+├── CORE.md               # Command-engine notes
+└── README.md             # Project guide
+```
+
+## Development
+
+The command engine is being developed separately from the existing Termux command implementation. This lets us migrate commands gradually instead of replacing the working terminal all at once.
+
+Read [CORE.md](CORE.md) for the parser, registry, engine and test information.
+
+Run the current core tests from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Project status
+
+NEXORA is an early experimental project. Some commands depend on Termux, Android permissions, network access or the device's available system information. Features are added and tested incrementally.
+
+**Built in public, one command at a time.**
+
+---
+
+<div align="center">
+
+**NEXORA OS** · [GitHub repository](https://github.com/Ovho57/Erebus) · [Web preview](https://ovho57.github.io/Erebus/)
+
+</div>
