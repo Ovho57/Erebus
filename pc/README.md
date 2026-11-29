@@ -1,29 +1,50 @@
-# NEXORA Desktop — v0.1.0
+# NEXORA Desktop — v0.2.0
 
-A first Windows-hosted desktop-environment prototype. It runs as a normal application; it does not replace Windows, modify boot settings, or require administrator access.
+NEXORA is a Linux-inspired desktop environment that runs as an application inside Ubuntu on WSL. It does not replace Windows, modify boot settings, or require administrator access.
 
-## Run
+## Run in Ubuntu (WSL)
 
-1. Install Python 3 for Windows from https://www.python.org/downloads/windows/
-2. During installation, enable the Python launcher (`py`). Tkinter is included in most standard Windows Python installations.
-3. Download or clone this repository and open the `pc` folder.
-4. Double-click `run-nexora.bat`.
+Install the desktop Python components:
 
-You can also run `py -3 nexora_desktop.py` from Command Prompt in this folder.
+```bash
+sudo apt update
+sudo apt install python3 python3-tk
+```
 
-## Exit
+From the repository root, launch the PC edition:
 
-Open NEXORA Terminal and type `go out`. The red top-left circle also exits. The yellow circle minimizes and the green circle toggles fullscreen.
+```bash
+python3 pc/nexora_desktop.py
+```
 
-## Included
+If you downloaded only the `pc` folder, run:
 
-- Full-screen dark desktop shell
-- Linux-inspired top panel and red/yellow/green window controls
-- Left-side application dock
-- NEXORA Terminal with `help`, `clear`, `date`, `version`, `system`, `files`, and `go out`
-- NEXORA workspace folder at `%USERPROFILE%\\NEXORA`
-- Basic system information and read-only workspace listing
+```bash
+python3 nexora_desktop.py
+```
 
-## Prototype limitations
+## Features
 
-This is a desktop shell prototype, not a real operating system. The Files view is read-only. Network diagnostics, live CPU/RAM monitoring, movable/resizable application windows, and deeper Windows integrations are planned for later versions.
+- Full-screen dark desktop with a Linux-inspired top panel and red/yellow/green controls
+- NEXORA application windows
+- NEXORA Terminal runs real commands through the Ubuntu Bash shell
+- NEXORA commands: `help`, `clear`, `date`, `version`, `system`, `files`, `windows`, `refresh`, `open PATH`, `exit`
+- Windows Desktop and Public Desktop shortcut discovery from WSL
+- Double-click discovered Windows shortcuts to ask Windows to launch the linked app
+- Right-click desktop menu to refresh shortcuts or change wallpaper
+- Wi-Fi, sound and battery popups that open Windows settings
+
+## Windows integration
+
+The Windows shortcut and system-control features require WSL Windows interop to be enabled. NEXORA uses `cmd.exe`, `wslpath`, and (for battery information) `powershell.exe`. If Windows interop is disabled or blocked, Ubuntu shell features still work, but Windows integration may not.
+
+Windows applications are launched by Windows; NEXORA does not install them. Only shortcuts found in the Windows user Desktop folders and Public Desktop are listed.
+
+## Important limitations
+
+- NEXORA is a user-space desktop application, not a bootable operating system.
+- The terminal runs Ubuntu commands, not the Termux `pkg` package manager. Android-only commands and APIs need desktop equivalents and are not all implemented as NEXORA-specific commands yet.
+- Wi-Fi and sound are opened in Windows settings because WSL does not directly own the PC's hardware controls.
+- Battery information may be unavailable on desktop PCs or systems that do not expose a battery.
+- Wallpaper image support depends on Tkinter image support; PNG and GIF are the safest formats.
+- This version has not been tested on every WSL/Windows configuration.
