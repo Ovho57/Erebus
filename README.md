@@ -1,84 +1,44 @@
 # EREBUS
 
-EREBUS is an experimental mathematics-intelligence project. Its first milestone is a small question router that identifies whether a prompt is more likely to belong to **Basic Mathematics** or **Algebra**.
+EREBUS is an experimental mathematics assistant. The current browser prototype provides a ChatGPT-style chat interface for entering maths questions and receiving calculated results with working.
 
-## Try the mobile browser demo
+## Try it on a phone
 
-A static browser demo is available in `docs/index.html`. It runs directly in a modern phone or desktop browser and does not require Python, Codespaces, or a server.
+After GitHub Pages finishes deploying, open:
 
-### Enable the public site
+https://ovho57.github.io/Erebus/
 
-1. Open the repository's **Settings** on GitHub.
-2. Open **Pages** in the left sidebar.
-3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-4. Open the **Actions** tab and wait for the **Deploy EREBUS mobile test site** workflow to finish successfully.
-5. Open the published URL shown in the Pages settings. It should be:
+If the site is not yet published, open **Settings → Pages** and confirm that the deployment source is **GitHub Actions**. Then check the **Actions** tab for the Pages workflow.
 
-   https://ovho57.github.io/Erebus/
+## Current browser prototype
 
-The repository includes a workflow at `.github/workflows/pages.yml` that publishes the `docs/` folder whenever it changes on the `main` branch. The first deployment may take a few minutes.
+The mobile-friendly interface is in `docs/index.html`. It currently includes:
 
-## Current milestone: ENN-01
+- A chat-style question and answer interface.
+- Basic arithmetic with brackets, powers, percentages, and the standard order of operations.
+- Symbolic algebra operations through the Nerdamer browser library, including simplifying expressions, solving supported one-variable equations, expanding, and factorising.
+- Basic differentiation and integration support.
+- A lightweight topic label to help identify the kind of question.
 
-ENN-01 is a small feed-forward neural network with:
-- 5 input features extracted from the question text
-- 8 hidden neurons
-- 2 output classes: Basic Mathematics and Algebra
+The browser maths library is loaded from a public CDN, so an internet connection is required for symbolic algebra and calculus. Basic arithmetic is evaluated locally in the page.
 
-The network is trained on a small, handcrafted example set. This is an educational prototype, not a general-purpose maths solver. Its model score is not a verified probability or a benchmark of real-world accuracy.
+## Important limitations
 
-The mobile browser demo is a lightweight JavaScript implementation of the same 5–8–2 network design. The Python implementation remains available for local development.
+This is an early prototype, not a general-purpose AI system. It does not solve every maths question. Geometry, trigonometry, statistics, probability, and many word problems still need dedicated solvers. Some explanations are short summaries of the operations performed, not a complete derivation of every algebraic transformation.
 
-## Run locally with Python
+The topic label in the current web interface is a simple rule-based indicator. It is not the trained ENN-01 model. The Python ENN-01 implementation remains a separate experimental two-class router for Basic Mathematics and Algebra; it does not calculate answers.
 
-Requires Python 3.9 or newer. No third-party packages are required.
+## Python classifier
 
-```bash
-git clone https://github.com/Ovho57/Erebus.git
-cd Erebus
-python main.py
-```
+The original Python classifier is in `intelligence/enn01.py`. It is a small educational neural-network experiment. Its scores are not verified real-world accuracy.
 
-Open **http://127.0.0.1:8000** in a browser.
+## Development direction
 
-Enter a question and select **Classify question**. The page sends the prompt to the local Python server, which runs ENN-01 and returns the predicted class, model scores, and detected input signals.
-
-## Run the tests
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-## API
-
-- `GET /` — local browser testing page
-- `GET /api/health` — server status
-- `POST /api/classify` — classify a JSON body such as:
-
-```json
-{"question": "Solve 3x + 4 = 19"}
-```
-
-## Project status
-
-This repository contains the first classifier experiment and two testing interfaces: a local Python-backed page under `web/` and a static mobile demo under `docs/`. It does **not** yet solve arithmetic or algebra problems. The next major milestone is the mathematics engine, followed by independent answer verification and step-by-step explanations.
-
-## Limitations
-
-- The training examples are small and handcrafted.
-- Unfamiliar wording can cause incorrect classifications.
-- A high model score does not mean the classifier is accurate on unseen questions.
-- The classifier routes questions; it does not calculate answers.
-- The static browser demo and Python implementation use the same network design but separate implementations; they are not guaranteed to produce identical scores.
-
-## Planned development
-
-1. Build a reliable basic mathematics engine.
-2. Build an algebra solver.
-3. Add independent verification.
-4. Generate clear, step-by-step explanations.
-5. Expand and evaluate the classifier on a held-out dataset.
-6. Build a desktop interface.
+1. Improve arithmetic and algebra coverage.
+2. Add independent answer checks and more transparent working.
+3. Connect a properly evaluated topic classifier.
+4. Add specialist solvers for geometry, functions, trigonometry, calculus, and statistics.
+5. Expand the test suite using independently written questions.
 
 ## License
 
