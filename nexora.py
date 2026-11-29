@@ -476,6 +476,17 @@ def cmd_run(argv):
                 else:
                     print(f"HTTP {r.status} {r.reason}"); print(data.decode("utf-8",errors="replace")[:5000])
         else: print(f"{cmd}: command not found. Type help.")
+    except PermissionError as e:
+        blocked = str(e.filename or "")
+        if "/Android/data" in blocked or "/Android/obb" in blocked:
+            print(
+                f"{cmd}: Android protects this folder from normal Termux access. "
+                "NEXORA cannot bypass Android's storage restrictions. "
+                "Try Downloads, Documents, Pictures or DCIM instead.",
+                file=sys.stderr,
+            )
+        else:
+            print(f"{cmd}: permission denied: {blocked or e}", file=sys.stderr)
     except (OSError, ValueError, shutil.Error, urllib.error.URLError) as e:
         print(f"{cmd}: {e}", file=sys.stderr)
 
