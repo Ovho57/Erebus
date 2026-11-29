@@ -77,17 +77,17 @@ Approve Android's permission request, then start NEXORA again:
 python nexora.py
 ```
 
-### Setup video walkthrough
+### Live terminal setup walkthrough
 
-After following the steps above, watch this animated walkthrough of the complete Termux-to-NEXORA setup:
+Watch the commands being typed into the NEXORA-style terminal, followed by the simulated setup output:
 
 <div align="center">
 
-![NEXORA Android setup walkthrough](assets/nexora-android-setup-walkthrough.gif)
+![NEXORA live terminal setup walkthrough](assets/nexora-live-terminal-setup-slower.gif)
 
 </div>
 
-The animation illustrates the installation flow. The commands shown in the steps above are the instructions to follow on your own device.
+This is an animated terminal demonstration, not a recording of a real device. Follow the commands above on your own device.
 
 ## Browse your phone
 
