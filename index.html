@@ -7,9 +7,9 @@
 :root{color-scheme:dark;--fg:#d6d6d6;--muted:#858585;--accent:#79aee8;--bg:#101010;--green:#63c879}
 *{box-sizing:border-box}body{margin:0;background:#090909;color:var(--fg);font:15px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;min-height:100vh}
 main{max-width:1000px;margin:0 auto;padding:22px 20px 48px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292929;padding:0 0 12px;margin-bottom:18px;color:var(--muted);font-size:12px}.brand{color:var(--accent);letter-spacing:.12em}
-#terminal{min-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}.welcome{color:var(--muted);margin-bottom:18px}.identity{display:flex;flex-direction:column;align-items:flex-start;margin:10px 0 24px}.nexora-mark{width:min(270px,72vw);height:auto;display:block;overflow:visible}.identity-name{font-size:clamp(25px,6vw,42px);letter-spacing:.22em;color:#d6d6d6;margin-top:5px}.identity-sub{font-size:11px;letter-spacing:.18em;color:var(--muted);margin-top:2px}
+#terminal{min-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}.welcome{color:var(--muted);margin-bottom:18px}.identity{display:flex;flex-direction:column;align-items:flex-start;margin:10px 0 24px}.nexora-mark{width:min(310px,78vw);height:auto;display:block;overflow:visible}.identity-name{font-size:clamp(25px,6vw,42px);letter-spacing:.22em;color:#d6d6d6;margin-top:5px}.identity-sub{font-size:11px;letter-spacing:.18em;color:var(--muted);margin-top:2px}
 .command-block{margin:16px 0 20px}.command-line{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;min-height:24px}.result{margin:7px 0 0 15px;padding:2px 0 2px 13px;border-left:1px solid #30343a;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.line{margin:2px 0}.prompt{color:var(--fg)}.host{color:var(--accent)}.output{color:var(--fg)}.muted{color:var(--muted)}.good{color:var(--green)}.error{color:#e18a8a}
-form{display:flex;align-items:baseline;gap:0;margin-top:4px}label{white-space:nowrap}.input-arrow{color:var(--accent);margin-right:10px}input{background:transparent;border:0;outline:0;color:var(--fg);font:inherit;min-width:0;flex:1;caret-color:var(--accent)}
+form{display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:auto auto;align-items:baseline;gap:2px 0;margin-top:12px}label{grid-column:1/-1;white-space:nowrap}.input-arrow{grid-column:1;grid-row:2;color:var(--accent);font-size:17px;line-height:1.4;white-space:nowrap}input{grid-column:2;grid-row:2;background:transparent;border:0;outline:0;color:var(--fg);font:inherit;min-width:0;width:100%;caret-color:var(--accent)}
 footer{margin-top:32px;border-top:1px solid #292929;padding-top:10px;color:#666;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 body.green{--fg:#63c879;--muted:#4d9d5d;--accent:#63c879}
 @media(max-width:600px){main{padding:14px 12px}#terminal{font-size:13px}.top{font-size:11px}}
@@ -19,11 +19,13 @@ body.green{--fg:#63c879;--muted:#4d9d5d;--accent:#63c879}
 <section id="terminal" aria-label="Terminal output">
 <div class="welcome">NEXORA OS [Version 0.1.0]<br>Browser terminal preview. Type <span class="host">help</span> to see available commands.</div>
 <div class="identity" aria-label="NEXORA logo">
-<svg class="nexora-mark" viewBox="0 0 300 250" role="img" aria-label="Angular N with a blue curved arrow descending beneath it">
-<defs><linearGradient id="nblue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9bcaff"/><stop offset="1" stop-color="#438bd7"/></linearGradient></defs>
-<path d="M42 190 V42 H88 L212 151 V42 H258 V190 H212 L88 81 V190 Z" fill="#d7dce3"/>
-<path d="M225 25 C278 45 294 91 288 139 C282 185 247 220 178 232" fill="none" stroke="url(#nblue)" stroke-width="9" stroke-linecap="round"/>
-<path d="M178 232 L198 207 M178 232 L208 235" fill="none" stroke="url(#nblue)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<svg class="nexora-mark" viewBox="0 0 340 270" role="img" aria-label="Distinctive angular N mark with a blue descending curved arrow">
+<defs><linearGradient id="nblue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc4ff"/><stop offset="1" stop-color="#397fce"/></linearGradient></defs>
+<!-- A bold, mountain-like N silhouette with a carved central counter -->
+<path d="M38 224 L38 68 L91 28 L142 28 L279 171 L279 28 L322 28 L322 224 L267 224 L82 75 L82 224 Z" fill="#d7dce3" fill-rule="evenodd"/>
+<!-- The blue route bends around the mark and descends beneath it -->
+<path d="M260 14 C320 30 336 83 326 137 C318 182 287 214 222 244" fill="none" stroke="url(#nblue)" stroke-width="9" stroke-linecap="round"/>
+<path d="M222 244 L242 220 M222 244 L252 249" fill="none" stroke="url(#nblue)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 <div class="identity-name">NEXORA</div><div class="identity-sub">A LINUX-INSPIRED SYSTEM</div></div>
 <div class="muted">This is a browser-based command simulator, not a real operating system.</div>
