@@ -53,6 +53,48 @@ def banner():
     print(paint(art, "94"))
     print(paint("N E X O R A", "94") + f"  OS v{VERSION}")
 
+def neofetch():
+    try:
+        mem = {}
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            key, value = line.split(":", 1)
+            mem[key] = int(value.strip().split()[0]) * 1024
+        total = mem.get("MemTotal", 0)
+        available = mem.get("MemAvailable", mem.get("MemFree", 0))
+        memory = f"{fmt_size(total - available)} / {fmt_size(total)}" if total else "Unavailable"
+    except (OSError, ValueError):
+        memory = "Unavailable"
+
+    try:
+        disk = shutil.disk_usage(HOME)
+        storage = f"{fmt_size(disk.used)} / {fmt_size(disk.total)}"
+    except OSError:
+        storage = "Unavailable"
+
+    logo = [
+        "      _   _",
+        "     | \\ | |",
+        "  ___|  \\| |",
+        " / _ \\ |\\  |",
+        "|  __/ | \\ |",
+        " \\___|_|  \\_|",
+    ]
+    info = [
+        paint(f"{USERNAME}@nexora", "1;94"),
+        "----------------",
+        f"OS       : {platform.system()} {platform.release()}",
+        f"Machine  : {platform.machine()}",
+        f"Python   : {platform.python_version()}",
+        f"CPU cores: {os.cpu_count() or 'Unknown'}",
+        f"Memory   : {memory}",
+        f"Storage  : {storage}",
+        f"Shell    : NEXORA {VERSION}",
+    ]
+    print()
+    for left, right in zip(logo, info):
+        print(paint(left.ljust(20), "94") + "  " + right)
+    print()
+
 def help_text():
     rows = [
         ("FILES", "ls [path]", "List files and folders"),
@@ -84,7 +126,8 @@ def help_text():
         ("", "nslookup HOST", "Look up a hostname"),
         ("", "curl URL", "Display a web response"),
         ("", "wget URL", "Download into workspace"),
-        ("NEXORA", "nexora", "Show NEXORA banner"),
+        ("NEXORA", "neofetch", "Show NEXORA system summary in logo layout"),
+        ("", "nexora", "Show NEXORA banner"),
         ("", "version", "Show version"),
         ("", "color b", "Switch terminal text to green"),
         ("", "color default", "Restore default colours"),
@@ -215,6 +258,7 @@ def cmd_run(argv):
         if cmd in ("exit","quit"): raise SystemExit
         elif cmd == "help": help_text()
         elif cmd == "version": print(f"NEXORA OS v{VERSION} (Termux edition)")
+        elif cmd == "neofetch": neofetch()
         elif cmd == "nexora":
             banner()
             print("A Linux-inspired user-space environment")
