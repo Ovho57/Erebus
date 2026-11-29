@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NEXORA OS terminal preview for Termux/Linux. Files are sandboxed in ~/nexora-home."""
 from __future__ import annotations
-import os, sys, shlex, shutil, socket, time, platform, urllib.request, urllib.error, urllib.parse, hashlib, secrets, json, getpass, hashlib, secrets, json, getpass
+import os, sys, shlex, shutil, socket, time, platform, subprocess, re, urllib.request, urllib.error, urllib.parse, hashlib, secrets, json, getpass
 from pathlib import Path
 from datetime import datetime
 
@@ -77,7 +77,9 @@ def help_text():
         ("", "date / uptime", "Show date or session uptime"),
         ("", "df / du", "Show disk usage"),
         ("", "free / ps / env", "Memory, processes, environment"),
-        ("NETWORK", "ip", "Show network address information"),
+        ("NETWORK", "go get PACKAGE", "Install a Termux package (password required)"),
+        ("", "nmap [options] TARGET", "Run Nmap on systems you are authorised to test"),
+        ("", "ip", "Show network address information"),
         ("", "ping HOST", "Check HTTPS connectivity (TCP 443)"),
         ("", "nslookup HOST", "Look up a hostname"),
         ("", "curl URL", "Display a web response"),
@@ -323,6 +325,31 @@ def cmd_run(argv):
                         try: print(f"{p.name}  { (p/'comm').read_text().strip() }")
                         except OSError: pass
             except OSError: print(f"{os.getpid()}  nexora")
+        elif cmd == "go":
+            if len(a) != 2 or a[0] != "get":
+                raise ValueError("go: usage: go get PACKAGE")
+            package = a[1].lower()
+            if not re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", package):
+                raise ValueError("go get: invalid package name")
+            if not shutil.which("pkg"):
+                raise ValueError("go get works in Termux only (pkg was not found).")
+            if not require_download_password(ACCOUNT):
+                return
+            print(f"Installing {package} with the Termux package manager...")
+            result = subprocess.run(["pkg", "install", package], check=False)
+            if result.returncode == 0:
+                print(f"Installed: {package}")
+            else:
+                print(f"Installation failed (exit code {result.returncode}).")
+        elif cmd == "nmap":
+            if not shutil.which("nmap"):
+                raise ValueError("Nmap is not installed. Run: go get nmap")
+            if not a:
+                print("Usage: nmap [options] TARGET")
+                print("Only scan devices and networks you own or have permission to test.")
+            else:
+                print("Reminder: only scan devices and networks you own or have permission to test.")
+                subprocess.run(["nmap", *a], check=False)
         elif cmd == "ip":
             print("Hostname:",socket.gethostname())
             try: print("Addresses:",", ".join(sorted({x[4][0] for x in socket.getaddrinfo(socket.gethostname(),None)})))
