@@ -90,42 +90,118 @@ TOOLS = [
 ]
 
 
+# Desktop-only entries are kept separate from the Android catalogue.
+PC_ONLY_TOOLS = [
+    Tool("Wireshark", "wireshark", "NETWORK ANALYSIS",
+         "Graphical network protocol analyser.",
+         "Inspect authorised packet captures and troubleshoot protocols.",
+         "", "wireshark", "wireshark", "Open a saved PCAP in Wireshark.",
+         "Capture only traffic you are permitted to inspect."),
+    Tool("TShark", "tshark", "NETWORK ANALYSIS",
+         "Command-line network protocol analyser.",
+         "Read packet captures you are authorised to inspect.",
+         "", "wireshark", "tshark", "tshark --version | tshark --help",
+         "Analyse only captures you own or are authorised to inspect."),
+    Tool("Burp Suite", "burp", "WEB SECURITY",
+         "Web application testing proxy.",
+         "Learn HTTP request and response analysis in a local training lab.",
+         "", "", "burpsuite", "Open Burp Suite and use its built-in training materials.",
+         "Keep testing inside your own lab or explicitly authorised scope."),
+    Tool("OWASP ZAP", "zaproxy", "WEB SECURITY",
+         "Open-source web application security testing proxy.",
+         "Learn web security using intentionally vulnerable local applications.",
+         "", "zaproxy", "zaproxy", "Open ZAP and follow its Quick Start guide.",
+         "Use only approved lab targets."),
+    Tool("Gobuster", "gobuster", "WEB SECURITY",
+         "Content discovery utility for authorised web application reviews.",
+         "Review routes on an application you control.",
+         "", "gobuster", "gobuster", "gobuster --help",
+         "Stay within written testing scope."),
+    Tool("FFUF", "ffuf", "WEB SECURITY",
+         "Web fuzzing utility for controlled application testing.",
+         "Study routing and input handling in a local training lab.",
+         "", "ffuf", "ffuf", "ffuf -h",
+         "Use only local or explicitly authorised applications."),
+    Tool("Nikto", "nikto", "WEB SECURITY",
+         "Web server configuration review utility.",
+         "Learn common server configuration issues in a test environment.",
+         "", "nikto", "nikto", "nikto -Help",
+         "Use only approved lab systems."),
+    Tool("Nuclei", "nuclei", "VULNERABILITY RESEARCH",
+         "Template-based checker for known issues and configuration weaknesses.",
+         "Study vulnerability checks against intentionally vulnerable lab assets.",
+         "", "nuclei", "nuclei", "nuclei -h",
+         "Restrict checks to approved lab assets."),
+    Tool("SearchSploit", "searchsploit", "SECURITY RESEARCH",
+         "Offline search interface for public vulnerability references.",
+         "Research advisories and affected software versions.",
+         "", "exploitdb", "searchsploit", "searchsploit --help",
+         "Treat exploit references as research material."),
+    Tool("YARA", "yara", "MALWARE ANALYSIS",
+         "Pattern-matching tool for classifying files with YARA rules.",
+         "Identify known patterns during defensive file analysis.",
+         "", "yara", "yara", "yara --help",
+         "Use trusted rules; a match is not proof of malware."),
+    Tool("Trivy", "trivy", "DEPENDENCY SECURITY",
+         "Scanner for vulnerabilities and misconfigurations in software artifacts.",
+         "Review your own project dependencies and container configurations.",
+         "", "trivy", "trivy", "trivy --help",
+         "Scan assets you own or are authorised to assess."),
+    Tool("Ghidra", "ghidra", "REVERSE ENGINEERING",
+         "Desktop software reverse-engineering suite.",
+         "Study program structure and perform defensive code review.",
+         "", "", "ghidra", "Launch Ghidra and consult its bundled documentation.",
+         "Analyse software you own or are authorised to examine."),
+]
+
+
+
 def _is_termux() -> bool:
     return "ANDROID_ROOT" in os.environ or "com.termux" in os.environ.get("PREFIX", "")
 
 
 def _heading(subtitle: str) -> None:
-    print("\033[1;96m")
+    print("\\033[1;96m")
     print("  NEXORA VANGUARD")
     print("  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
     print(f"  {subtitle}")
-    print("\033[0m")
+    print("\\033[0m")
 
 
 def _status(tool: Tool) -> str:
     return "INSTALLED" if shutil.which(tool.executable) else "NOT INSTALLED"
 
 
-def _table() -> None:
-    _heading("ANDROID / TERMUX TOOLKIT")
-    print(f"  Edition: TERMUX  |  Tools: {len(TOOLS)}")
+def _catalogue() -> tuple[str, list[Tool]]:
+    if _is_termux():
+        return "TERMUX", TOOLS
+    return "PC", TOOLS + PC_ONLY_TOOLS
+
+
+def _table(edition: str, items: list[Tool]) -> None:
+    title = "ANDROID / TERMUX TOOLKIT" if edition == "TERMUX" else "DESKTOP PC TOOLKIT"
+    _heading(title)
+    print(f"  Edition: {edition}  |  Tools: {len(items)}")
     print()
-    print(f"  {'COMMAND':<23} {'TOOL':<18} {'STATUS':<15} DESCRIPTION")
-    print("  " + "-" * 100)
-    for tool in TOOLS:
-        command = "vanguard " + tool.command
-        print(f"  {command:<23} {tool.name:<18} {_status(tool):<15} {tool.description}")
+    print(f"  {'COMMAND':<25} {'TOOL':<22} {'STATUS':<15} DESCRIPTION")
+    print("  " + "-" * 105)
+    for tool in items:
+        print(f"  {'vanguard ' + tool.command:<25} {tool.name:<22} {_status(tool):<15} {tool.description}")
     print()
     print("  Details : vanguard TOOL help")
     print("  Example : vanguard nmap help")
-    print("  Install : go get PACKAGE")
-    print("  Note    : Only Android / Termux-compatible entries are shown.")
+    if edition == "TERMUX":
+        print("  Install : go get PACKAGE")
+    else:
+        print("  Install : see the PC package / installer notes in tool help")
+    print("  Only tools intended for this platform are displayed.")
 
 
-def _detail(tool: Tool) -> None:
+def _detail(tool: Tool, edition: str) -> None:
     _heading(tool.name.upper())
     print(f"  Command       : vanguard {tool.command}")
     print(f"  Department    : {tool.department}")
+    print(f"  Edition       : {edition}")
     print(f"  Availability  : {_status(tool)}")
     print()
     print("  DESCRIPTION")
@@ -134,9 +210,15 @@ def _detail(tool: Tool) -> None:
     print("  WHAT IT DOES")
     print(f"  {tool.purpose}")
     print()
-    print("  TERMUX PACKAGE")
-    print(f"  Package name  : {tool.package}")
-    print(f"  Install       : go get {tool.package}")
+    print("  INSTALLATION")
+    if edition == "TERMUX":
+        package = tool.package or "No Termux package listed"
+        print(f"  Termux package: {package}")
+        if tool.package:
+            print(f"  NEXORA command: go get {tool.package}")
+    else:
+        print(f"  PC package    : {tool.linux_package or 'Use the official project installer'}")
+        print(f"  Windows note  : {tool.windows_note}")
     print()
     print("  BASIC HELP")
     print(f"  {tool.usage}")
@@ -145,31 +227,25 @@ def _detail(tool: Tool) -> None:
     print(f"  {tool.safety}")
     print()
     print("  VANGUARD currently provides catalogue and help information.")
-    print("  Installation is handled by NEXORA's package manager; tool launch")
-    print("  shortcuts will be added after each tool is tested on Termux.")
+    print("  Tool launch shortcuts will be added after platform testing.")
 
 
 def run(args: list[str]) -> None:
-    if not _is_termux():
-        print("NEXORA VANGUARD Android edition is designed for Termux.")
-        print("Run it inside Termux on Android.")
-        return
-
+    edition, items = _catalogue()
     if not args or args[0].lower() in ("help", "--help", "-h", "tools", "list"):
-        _table()
+        _table(edition, items)
         return
 
     command = args[0].lower()
-    tool = next((item for item in TOOLS if item.command == command), None)
+    tool = next((item for item in items if item.command == command), None)
     if tool is None:
-        print(f"Unknown Termux tool: {command}")
+        print(f"Tool '{command}' is not listed in the {edition} edition.")
         print("Run: vanguard help")
         return
 
     if len(args) == 2 and args[1].lower() in ("help", "--help", "-h"):
-        _detail(tool)
+        _detail(tool, edition)
         return
 
-    print(f"{tool.name} is listed in the Termux catalogue.")
-    print(f"Check availability with: vanguard {tool.command} help")
-    print("Use 'go get " + tool.package + "' to install it through NEXORA.")
+    print(f"{tool.name} is catalogued for {edition}, but its launcher is not implemented yet.")
+    print(f"Run 'vanguard {tool.command} help' for platform-specific information.")
