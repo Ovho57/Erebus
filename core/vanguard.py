@@ -6,6 +6,7 @@ pretend desktop-only tools are available in Termux.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
